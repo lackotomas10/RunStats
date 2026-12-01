@@ -1,20 +1,46 @@
 <?php
 $soubor = "activities.csv";
 $aktivity = [];
-$hleva = []; //prvni řádek nebo hlava csv
+$hlavicka = [];
+$sloupceKZobrazeni = [
+    "Datum aktivity",
+    "Název aktivity",
+    "Typ aktivity",
+    "Uplynulý čas",
+    "Vzdálenost",
+    "Maximální tepová frekvence",
+    "Relativní úsilí",
+    "Vybavení na aktivitu",
+    "Aktivní čas",
+    "Průměrná tepová frekvence",
+    "Nastoupaná výška"]; 
 
 if (file_exists($soubor)) {
         //NAČENÍ HLAVICKY   
         if (($handle = fopen($soubor, "r")) !== FALSE) { //"r" říka číst $handle ukazeje na soubor
             
-            $hlavicka = fgetcsv($handle, 100, ","); // Načte první řádek, max 100 znaku "," oddělí buňky
+            $hlavicka = fgetcsv($handle, 0, ","); // Načte první řádek bez omezení délky
         }
         //NAČTENÍ OSTANICH ŘÁDKŮ
-        while (($radek = fgetcsv($handle, 1000, ",")) !== FALSE) {
+        while (($radek = fgetcsv($handle, 0, ",")) !== FALSE) {
             $aktivity[] = $radek;
         }
         fclose($handle);
     }
+
+// Indexy pro hlavičku i buňky, aby zůstaly správně spárované
+$indexySloupcu = [];
+if (!empty($hlavicka)) {
+    foreach ($sloupceKZobrazeni as $nazevSloupce) {  // Pro každý sloupceKZobrazeni, nazevSloupce uloží prvek
+        $index = array_search($nazevSloupce, $hlavicka, true);
+
+        if ($index === false) {
+            die("V hlavičce CSV chybí sloupec: " . htmlspecialchars($nazevSloupce)); //die zastaví běh po vypsání textu
+        }
+
+        $indexySloupcu[] = $index;
+    }
+}
 ?>
 <!DOCTYPE html>
 <html lang="cs">
@@ -38,22 +64,22 @@ if (file_exists($soubor)) {
             <table border="1" cellpadding="5">
                 <thead>
                     <tr>
-                        <?php foreach ($hlavicka as $sloupec): ?>
-                            <th><?= htmlspecialchars($sloupec) ?></th>
+                        <?php foreach ($indexySloupcu as $index): ?>
+                            <th><?= htmlspecialchars($hlavicka[$index]) ?></th>
                         <?php endforeach; ?>
                     </tr>
                 </thead>
                 <tbody>
-                    <?php foreach (array_slice($aktivity, 0, 5) as $radek): // foreach ($aktivity as $radek): když chci zobrazit vše?>
+                    <?php foreach (array_slice($aktivity, 0, 10) as $radek): // foreach ($aktivity as $radek): když chci zobrazit vše?>
                         <tr>
-                            <?php foreach ($radek as $bunka): ?>
-                                <td><?= htmlspecialchars($bunka) ?></td>
+                            <?php foreach ($indexySloupcu as $index): ?>
+                                <td><?= htmlspecialchars($radek[$index]) ?></td>
                             <?php endforeach; ?>
                         </tr>
                     <?php endforeach; ?>
                 </tbody>
             </table>
-            <p><em>(Zobrazeno prvních 5 záznamů pro kontrolu)</em></p>
+            <p><em>Zobrazeno prvních 10 záznamů pro testování</em></p>
         <?php else: ?>
             <p>Soubor activities.csv nebyl nalezen nebo je prázdný.</p>
         <?php endif; ?>
