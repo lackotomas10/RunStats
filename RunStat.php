@@ -6,15 +6,15 @@ $sloupceKZobrazeni = [
     "Datum aktivity",
     "Název aktivity",
     "Typ aktivity",
-    "Uplynulý čas",
-    "Vzdálenost",
-    "Maximální tepová frekvence",
-    "Relativní úsilí",
-    "Vybavení na aktivitu",
     "Aktivní čas",
+    "Vzdálenost",
+    "Průměrná rychlost",
+    "Vnímaná námaha",
     "Průměrná tepová frekvence",
+    "Maximální tepová frekvence",
     "Nastoupaná výška",
-    "Průměrná rychlost"]; 
+    "Vybavení na aktivitu"
+    ]; 
 
 if (file_exists($soubor)) {
         //NAČENÍ HLAVICKY   
@@ -92,7 +92,84 @@ $zobrazeneAktivity = array_slice($aktivity, 0, $pocetAktivit);
                     <?php foreach ($zobrazeneAktivity as $radek): ?>
                         <tr>
                             <?php foreach ($indexySloupcu as $index): ?>
-                                <td><?= htmlspecialchars($radek[$index]) ?></td>
+                                <td>
+                                    <?php
+                                        $hodnota = $radek[$index] ?? "";
+
+                                        if ($hlavicka[$index] === "Datum aktivity") {
+                                            $datum = DateTime::createFromFormat("j. n. Y H:i:s", $hodnota);
+
+                                            if ($datum !== false) {
+                                                $hodnota = $datum->format("j. n. Y");
+                                            }
+                                        }
+                                        if ($hlavicka[$index] === "Aktivní čas"&& is_numeric($hodnota)) {
+                                            $puvodnicas = (int) round((float)$hodnota);
+
+                                                $hodiny = intdiv($puvodnicas, 3600);
+                                                $minuty = intdiv($puvodnicas % 3600, 60);
+                                                $sekundy = $puvodnicas % 60;
+
+                                                if ($hodiny > 0) {
+                                                    $hodnota = sprintf("%02d:%02d:%02d", $hodiny, $minuty, $sekundy);
+                                                } else {
+                                                    $hodnota = sprintf("%02d:%02d", $minuty, $sekundy);
+                                                }
+
+                                        }
+                                        if ($hlavicka[$index] === "Vzdálenost"){
+                                            $hodnota = str_replace(",", ".", $hodnota);;
+
+                                            $indexTypu = array_search("Typ aktivity", $hlavicka, true);
+                                            $typAktivity = $radek[$indexTypu] ?? "";
+
+                                            $jednotka = $typAktivity === "Plavání" ? "m" : "km";
+                                            $hodnota .= " " . $jednotka;
+                                        }
+                                        if ($hlavicka[$index] === "Maximální tepová frekvence"||$hlavicka[$index] === "Průměrná tepová frekvence"){
+                                            if($hodnota){
+                                                $prevedeny = (int) $hodnota;
+                                                $hodnota = (int) round($prevedeny);
+                                            }
+                                            
+                                        }
+                                        if ($hlavicka[$index] === "Průměrná rychlost"){
+                                            $indexTypu = array_search("Typ aktivity", $hlavicka, true);
+                                            $typAktivity = $radek[$indexTypu] ?? "";
+                                            $rychlost = str_replace(",", ".", $hodnota);
+
+                                            if ($typAktivity === "Běh" && is_numeric($rychlost) && (float)$rychlost > 0) {
+                                                $tempoMinNaKm = 16.66667 / (float)$rychlost;
+                                                $celkemSekund = (int) round($tempoMinNaKm * 60);
+
+                                                $minuty = intdiv($celkemSekund, 60);
+                                                $sekundy = $celkemSekund % 60;
+
+                                                $hodnota = sprintf("%d:%02d min/km", $minuty, $sekundy);
+                                            }
+                                            elseif ($typAktivity === "Plavání"){
+                                                $tempoMinNa100m = 1.66667 / (float)$rychlost;
+                                                $celkemSekund = (int) round($tempoMinNa100m * 60);
+
+                                                $minuty = intdiv($celkemSekund, 60);
+                                                $sekundy = $celkemSekund % 60;
+
+                                                $hodnota = sprintf("%d:%02d min/100m", $minuty, $sekundy);
+
+                                            }
+                                            else{
+                                                $rychlostKmH = round((float)$rychlost * 3.6, 2);
+                                                $hodnota = $rychlostKmH . " km/h";
+                                            }
+                                        }
+                                        if($hlavicka[$index] === "Nastoupaná výška"){
+                                            $nastVyska = round((float)$hodnota);
+                                            $hodnota = $nastVyska . " m";
+                                        }
+
+                                        echo htmlspecialchars($hodnota, ENT_QUOTES, "UTF-8");
+                                    ?>
+                                </td>
                             <?php endforeach; ?>
                         </tr>
                     <?php endforeach; ?>
