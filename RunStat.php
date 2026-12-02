@@ -48,7 +48,209 @@ if ($pocetAktivit === false || $pocetAktivit === null || $pocetAktivit < 1) {
     $pocetAktivit = 5;
 }
 
-$zobrazeneAktivity = array_slice($aktivity, 0, $pocetAktivit);
+$indexTypu = array_search("Typ aktivity", $hlavicka, true);
+$indexData = array_search("Datum aktivity", $hlavicka, true);
+$indexAktivnihoCasu = array_search("Aktivní čas", $hlavicka, true);
+$indexVzdalenosti = array_search("Vzdálenost", $hlavicka, true);
+$indexRychlosti = array_search("Průměrná rychlost", $hlavicka, true);
+$typyAktivit = [];
+$typyVybrane = [];
+$hodnotyRozmezi = [
+    "datum" => [],
+    "cas" => [],
+    "vzdalenost" => [],
+    "rychlost" => []
+];
+
+foreach ($aktivity as $radek) {
+    $typ = $indexTypu !== false ? trim($radek[$indexTypu] ?? "") : "";
+    if ($typ !== "") {
+        $typyAktivit[$typ] = $typ;
+    }
+
+    if ($indexData !== false) {
+        $datum = DateTime::createFromFormat(
+            "j. n. Y H:i:s",
+            trim($radek[$indexData] ?? ""),
+            new DateTimeZone("UTC")
+        );
+
+        if ($datum !== false) {
+            $datum->setTime(0, 0, 0);
+            $hodnotyRozmezi["datum"][] = $datum->getTimestamp();
+        }
+    }
+
+    if ($indexAktivnihoCasu !== false) {
+        $cas = trim($radek[$indexAktivnihoCasu] ?? "");
+        if (is_numeric($cas) && (float)$cas >= 0) {
+            $hodnotyRozmezi["cas"][] = (int)floor((float)$cas / 60);
+        }
+    }
+
+    if ($indexVzdalenosti !== false) {
+        $vzdalenost = str_replace(",", ".", trim($radek[$indexVzdalenosti] ?? ""));
+        if (is_numeric($vzdalenost) && (float)$vzdalenost >= 0) {
+            $vzdalenost = (float)$vzdalenost;
+            if ($typ === "Plavání") {
+                $vzdalenost /= 1000;
+            }
+            $hodnotyRozmezi["vzdalenost"][] = $vzdalenost;
+        }
+    }
+
+    if ($indexRychlosti !== false) {
+        $rychlost = str_replace(",", ".", trim($radek[$indexRychlosti] ?? ""));
+        if (is_numeric($rychlost) && (float)$rychlost > 0) {
+            $hodnotyRozmezi["rychlost"][] = (float)$rychlost * 3.6;
+        }
+    }
+}
+
+$typyAktivit = array_values($typyAktivit);
+$mezeRozmezi = [];
+foreach ($hodnotyRozmezi as $nazev => $hodnoty) {
+    $mezeRozmezi[$nazev] = [
+        "min" => $hodnoty ? min($hodnoty) : null,
+        "max" => $hodnoty ? max($hodnoty) : null
+    ];
+}
+
+$hodnotyTypu = $_GET["typ"] ?? [];
+if (is_array($hodnotyTypu)) {
+    foreach ($hodnotyTypu as $typ) {
+        if (is_string($typ) && in_array($typ, $typyAktivit, true)) {
+            $typyVybrane[] = $typ;
+        }
+    }
+}
+
+$typyVybrane = array_values(array_unique($typyVybrane));
+$bezFiltruTypu = count($typyVybrane) === 0
+    || count($typyVybrane) === count($typyAktivit);
+
+$chybyFiltru = [];
+$ctiMez = function ($klic, $vychozi, $minimum, $maximum, $popis) use (&$chybyFiltru) {
+    if (!array_key_exists($klic, $_GET)) {
+        return $vychozi;
+    }
+
+    $hodnota = $_GET[$klic];
+    if (!is_string($hodnota) || !is_numeric($hodnota)) {
+        $chybyFiltru[] = "Neplatná hodnota filtru: " . $popis . ".";
+        return $vychozi;
+    }
+
+    $hodnota = (float)$hodnota;
+    if ($hodnota < $minimum || $hodnota > $maximum) {
+        $chybyFiltru[] = "Hodnota filtru „" . $popis . "“ je mimo rozsah dostupných aktivit.";
+        return $vychozi;
+    }
+
+    return $hodnota;
+};
+
+$minimumDatum = $mezeRozmezi["datum"]["min"] ?? 0;
+$maximumDatum = $mezeRozmezi["datum"]["max"] ?? 0;
+$minimumCas = $mezeRozmezi["cas"]["min"] ?? 0;
+$maximumCas = $mezeRozmezi["cas"]["max"] ?? 0;
+$minimumVzdalenost = $mezeRozmezi["vzdalenost"]["min"] ?? 0;
+$maximumVzdalenost = $mezeRozmezi["vzdalenost"]["max"] ?? 0;
+$minimumRychlost = $mezeRozmezi["rychlost"]["min"] ?? 0;
+$maximumRychlost = $mezeRozmezi["rychlost"]["max"] ?? 0;
+
+$datumOd = (int)$ctiMez("datum_od", $minimumDatum, $minimumDatum, $maximumDatum, "datum od");
+$datumDo = (int)$ctiMez("datum_do", $maximumDatum, $minimumDatum, $maximumDatum, "datum do");
+$casOd = (int)$ctiMez("cas_od", $minimumCas, $minimumCas, $maximumCas, "aktivní čas od");
+$casDo = (int)$ctiMez("cas_do", $maximumCas, $minimumCas, $maximumCas, "aktivní čas do");
+$vzdalenostOd = $ctiMez("vzdalenost_od", $minimumVzdalenost, $minimumVzdalenost, $maximumVzdalenost, "vzdálenost od");
+$vzdalenostDo = $ctiMez("vzdalenost_do", $maximumVzdalenost, $minimumVzdalenost, $maximumVzdalenost, "vzdálenost do");
+$rychlostOd = $ctiMez("rychlost_od", $minimumRychlost, $minimumRychlost, $maximumRychlost, "rychlost od");
+$rychlostDo = $ctiMez("rychlost_do", $maximumRychlost, $minimumRychlost, $maximumRychlost, "rychlost do");
+
+$seradMeze = function (&$od, &$do, $popis) use (&$chybyFiltru) {
+    if ($od > $do) {
+        $docasna = $od;
+        $od = $do;
+        $do = $docasna;
+        $chybyFiltru[] = "Meze filtru „" . $popis . "“ byly prohozeny, protože hodnota „od“ byla větší než „do“.";
+    }
+};
+$seradMeze($datumOd, $datumDo, "datum");
+$seradMeze($casOd, $casDo, "aktivní čas");
+$seradMeze($vzdalenostOd, $vzdalenostDo, "vzdálenost");
+$seradMeze($rychlostOd, $rychlostDo, "rychlost");
+
+$filtrDatumuAktivni = $mezeRozmezi["datum"]["min"] !== null
+    && ($datumOd > $minimumDatum || $datumDo < $maximumDatum);
+$filtrCasuAktivni = $mezeRozmezi["cas"]["min"] !== null
+    && ($casOd > $minimumCas || $casDo < $maximumCas);
+$filtrVzdalenostiAktivni = $mezeRozmezi["vzdalenost"]["min"] !== null
+    && ($vzdalenostOd > $minimumVzdalenost || $vzdalenostDo < $maximumVzdalenost);
+$filtrRychlostiAktivni = $mezeRozmezi["rychlost"]["min"] !== null
+    && ($rychlostOd > $minimumRychlost || $rychlostDo < $maximumRychlost);
+
+$filtrovaneAktivity = [];
+foreach ($aktivity as $radek) {
+    $typAktivity = $indexTypu !== false ? trim($radek[$indexTypu] ?? "") : "";
+    if (!$bezFiltruTypu && !in_array($typAktivity, $typyVybrane, true)) {
+        continue;
+    }
+
+    if ($filtrDatumuAktivni) {
+        $datumAktivity = DateTime::createFromFormat(
+            "j. n. Y H:i:s",
+            trim($radek[$indexData] ?? ""),
+            new DateTimeZone("UTC")
+        );
+        if ($datumAktivity === false) {
+            continue;
+        }
+        $datumAktivity->setTime(0, 0, 0);
+        $timestampAktivity = $datumAktivity->getTimestamp();
+        if ($timestampAktivity < $datumOd || $timestampAktivity > $datumDo) {
+            continue;
+        }
+    }
+
+    if ($filtrCasuAktivni) {
+        $casAktivity = trim($radek[$indexAktivnihoCasu] ?? "");
+        if (!is_numeric($casAktivity)
+            || (float)$casAktivity < $casOd * 60
+            || (float)$casAktivity > $casDo * 60 + 59) {
+            continue;
+        }
+    }
+
+    if ($filtrVzdalenostiAktivni) {
+        $vzdalenostAktivity = str_replace(",", ".", trim($radek[$indexVzdalenosti] ?? ""));
+        if (!is_numeric($vzdalenostAktivity)) {
+            continue;
+        }
+        $vzdalenostAktivity = (float)$vzdalenostAktivity;
+        if ($typAktivity === "Plavání") {
+            $vzdalenostAktivity /= 1000;
+        }
+        if ($vzdalenostAktivity < $vzdalenostOd || $vzdalenostAktivity > $vzdalenostDo) {
+            continue;
+        }
+    }
+
+    if ($filtrRychlostiAktivni) {
+        $rychlostAktivity = str_replace(",", ".", trim($radek[$indexRychlosti] ?? ""));
+        if (!is_numeric($rychlostAktivity) || (float)$rychlostAktivity <= 0) {
+            continue;
+        }
+        $rychlostAktivity = (float)$rychlostAktivity * 3.6;
+        if ($rychlostAktivity < $rychlostOd || $rychlostAktivity > $rychlostDo) {
+            continue;
+        }
+    }
+
+    $filtrovaneAktivity[] = $radek;
+}
+
+$zobrazeneAktivity = array_slice($filtrovaneAktivity, 0, $pocetAktivit);
 ?>
 <!DOCTYPE html>
 <html lang="cs">
@@ -56,6 +258,67 @@ $zobrazeneAktivity = array_slice($aktivity, 0, $pocetAktivit);
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Document</title>
+    <style>
+        .range-slider {
+            position: relative;
+            height: 24px;
+        }
+
+        .range-slider::before {
+            content: "";
+            position: absolute;
+            top: 50%;
+            right: 0;
+            left: 0;
+            height: 4px;
+            background: #b8b8b8;
+            transform: translateY(-50%);
+        }
+
+        .range-slider input[type="range"] {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 24px;
+            margin: 0;
+            pointer-events: none;
+            appearance: none;
+            background: transparent;
+        }
+
+        .range-slider input[type="range"]::-webkit-slider-runnable-track {
+            height: 4px;
+            background: transparent;
+        }
+
+        .range-slider input[type="range"]::-moz-range-track {
+            height: 4px;
+            background: transparent;
+        }
+
+        .range-slider input[type="range"]::-webkit-slider-thumb {
+            width: 14px;
+            height: 14px;
+            margin-top: -5px;
+            border: 0;
+            border-radius: 50%;
+            pointer-events: auto;
+            appearance: none;
+            background: #173b63;
+            cursor: pointer;
+        }
+
+        .range-slider input[type="range"]::-moz-range-thumb {
+            width: 14px;
+            height: 14px;
+            border: 0;
+            border-radius: 50%;
+            pointer-events: auto;
+            background: #173b63;
+            cursor: pointer;
+        }
+    </style>
 </head>
 <body>
     <h1>RunStats</h1>
@@ -67,19 +330,109 @@ $zobrazeneAktivity = array_slice($aktivity, 0, $pocetAktivit);
     </header>
        <main>
         <h2>Načteno aktivit: <?= count($aktivity) ?></h2>
-        <form method="get">
-            <label for="pocet">Počet aktivit k zobrazení:</label>
-            <input
-                type="number"
-                id="pocet"
-                name="pocet"
-                min="1"
-                value="<?= htmlspecialchars((string)$pocetAktivit, ENT_QUOTES, "UTF-8") ?>"
-            >
-            <button type="submit">Zobrazit</button>
-        </form>
+        <div>
+            <form method="get">
+                <label for="pocet">Počet aktivit k zobrazení:</label>
+                <input
+                    type="number"
+                    id="pocet"
+                    name="pocet"
+                    min="1"
+                    value="<?= htmlspecialchars((string)$pocetAktivit, ENT_QUOTES, "UTF-8") ?>"
+                >
 
-        <?php if (!empty($aktivity)): //Když aktivity nejsou prázdné ?>
+                <div id="FiltryDiv">
+                    <h2>Filtry</h2>
+                    <p>Dle typu</p>
+                    <?php foreach ($typyAktivit as $typ): ?>
+                        <label>
+                            <input
+                                type="checkbox"
+                                name="typ[]"
+                                value="<?= htmlspecialchars($typ, ENT_QUOTES, "UTF-8") ?>"
+                                <?= in_array($typ, $typyVybrane, true) ? "checked" : "" ?>
+                            >
+                            <?= htmlspecialchars($typ, ENT_QUOTES, "UTF-8") ?>
+                        </label><br>
+                    <?php endforeach; ?>
+
+                    <fieldset data-range-group data-format="date">
+                        <legend>Datum aktivity</legend>
+                        <label for="datum_od">Od: <output data-range-output="lower"><?= $mezeRozmezi["datum"]["min"] !== null ? gmdate("j. n. Y", $datumOd) : "Bez data" ?></output></label>
+                        <label for="datum_do">Do: <output data-range-output="upper"><?= $mezeRozmezi["datum"]["max"] !== null ? gmdate("j. n. Y", $datumDo) : "Bez data" ?></output></label>
+                        <div class="range-slider">
+                            <input type="range" id="datum_od" name="datum_od"
+                                min="<?= (int)$minimumDatum ?>" max="<?= (int)$maximumDatum ?>" step="86400"
+                                value="<?= (int)$datumOd ?>" data-range-lower
+                                <?= $mezeRozmezi["datum"]["min"] === null ? "disabled" : "" ?>>
+                            <input type="range" id="datum_do" name="datum_do"
+                                min="<?= (int)$minimumDatum ?>" max="<?= (int)$maximumDatum ?>" step="86400"
+                                value="<?= (int)$datumDo ?>" data-range-upper
+                                <?= $mezeRozmezi["datum"]["min"] === null ? "disabled" : "" ?>>
+                        </div>
+                    </fieldset>
+
+                    <fieldset data-range-group data-format="minutes">
+                        <legend>Aktivní čas</legend>
+                        <label for="cas_od">Od: <output data-range-output="lower"><?= htmlspecialchars((string)$casOd, ENT_QUOTES, "UTF-8") ?> min</output></label>
+                        <label for="cas_do">Do: <output data-range-output="upper"><?= htmlspecialchars((string)$casDo, ENT_QUOTES, "UTF-8") ?> min</output></label>
+                        <div class="range-slider">
+                            <input type="range" id="cas_od" name="cas_od"
+                                min="<?= (int)$minimumCas ?>" max="<?= (int)$maximumCas ?>" step="1"
+                                value="<?= (int)$casOd ?>" data-range-lower
+                                <?= $mezeRozmezi["cas"]["min"] === null ? "disabled" : "" ?>>
+                            <input type="range" id="cas_do" name="cas_do"
+                                min="<?= (int)$minimumCas ?>" max="<?= (int)$maximumCas ?>" step="1"
+                                value="<?= (int)$casDo ?>" data-range-upper
+                                <?= $mezeRozmezi["cas"]["min"] === null ? "disabled" : "" ?>>
+                        </div>
+                    </fieldset>
+
+                    <fieldset data-range-group data-format="distance">
+                        <legend>Vzdálenost</legend>
+                        <label for="vzdalenost_od">Od: <output data-range-output="lower"><?= htmlspecialchars(number_format((float)$vzdalenostOd, 2, ",", ""), ENT_QUOTES, "UTF-8") ?> km</output></label>
+                        <label for="vzdalenost_do">Do: <output data-range-output="upper"><?= htmlspecialchars(number_format((float)$vzdalenostDo, 2, ",", ""), ENT_QUOTES, "UTF-8") ?> km</output></label>
+                        <div class="range-slider">
+                            <input type="range" id="vzdalenost_od" name="vzdalenost_od"
+                                min="<?= htmlspecialchars((string)$minimumVzdalenost, ENT_QUOTES, "UTF-8") ?>"
+                                max="<?= htmlspecialchars((string)$maximumVzdalenost, ENT_QUOTES, "UTF-8") ?>" step="any"
+                                value="<?= htmlspecialchars((string)$vzdalenostOd, ENT_QUOTES, "UTF-8") ?>" data-range-lower
+                                <?= $mezeRozmezi["vzdalenost"]["min"] === null ? "disabled" : "" ?>>
+                            <input type="range" id="vzdalenost_do" name="vzdalenost_do"
+                                min="<?= htmlspecialchars((string)$minimumVzdalenost, ENT_QUOTES, "UTF-8") ?>"
+                                max="<?= htmlspecialchars((string)$maximumVzdalenost, ENT_QUOTES, "UTF-8") ?>" step="any"
+                                value="<?= htmlspecialchars((string)$vzdalenostDo, ENT_QUOTES, "UTF-8") ?>" data-range-upper
+                                <?= $mezeRozmezi["vzdalenost"]["min"] === null ? "disabled" : "" ?>>
+                        </div>
+                    </fieldset>
+
+                    <fieldset data-range-group data-format="speed">
+                        <legend>Průměrná rychlost (km/h)</legend>
+                        <label for="rychlost_od">Od: <output data-range-output="lower"><?= htmlspecialchars(number_format((float)$rychlostOd, 1, ",", ""), ENT_QUOTES, "UTF-8") ?> km/h</output></label>
+                        <label for="rychlost_do">Do: <output data-range-output="upper"><?= htmlspecialchars(number_format((float)$rychlostDo, 1, ",", ""), ENT_QUOTES, "UTF-8") ?> km/h</output></label>
+                        <div class="range-slider">
+                            <input type="range" id="rychlost_od" name="rychlost_od"
+                                min="<?= htmlspecialchars((string)$minimumRychlost, ENT_QUOTES, "UTF-8") ?>"
+                                max="<?= htmlspecialchars((string)$maximumRychlost, ENT_QUOTES, "UTF-8") ?>" step="any"
+                                value="<?= htmlspecialchars((string)$rychlostOd, ENT_QUOTES, "UTF-8") ?>" data-range-lower
+                                <?= $mezeRozmezi["rychlost"]["min"] === null ? "disabled" : "" ?>>
+                            <input type="range" id="rychlost_do" name="rychlost_do"
+                                min="<?= htmlspecialchars((string)$minimumRychlost, ENT_QUOTES, "UTF-8") ?>"
+                                max="<?= htmlspecialchars((string)$maximumRychlost, ENT_QUOTES, "UTF-8") ?>" step="any"
+                                value="<?= htmlspecialchars((string)$rychlostDo, ENT_QUOTES, "UTF-8") ?>" data-range-upper
+                                <?= $mezeRozmezi["rychlost"]["min"] === null ? "disabled" : "" ?>>
+                        </div>
+                    </fieldset>
+                </div>
+                <button type="submit">Zobrazit</button>
+            </form>
+        </div>
+
+        <?php foreach ($chybyFiltru as $chyba): ?>
+            <p role="alert"><?= htmlspecialchars($chyba, ENT_QUOTES, "UTF-8") ?></p>
+        <?php endforeach; ?>
+
+        <?php if (!empty($filtrovaneAktivity)):?>
             <table border="1" cellpadding="5">
                 <thead>
                     <tr>
@@ -175,14 +528,57 @@ $zobrazeneAktivity = array_slice($aktivity, 0, $pocetAktivit);
                     <?php endforeach; ?>
                 </tbody>
             </table>
-            <p>Zobrazeno <?= count($zobrazeneAktivity) ?> z <?= count($aktivity) ?> aktivit.</p>
+            <p>Zobrazeno <?= count($zobrazeneAktivity) ?> z <?= count($filtrovaneAktivity) ?> vyfiltrovaných aktivit.</p>
         <?php else: ?>
-            <p>Soubor activities.csv nebyl nalezen nebo je prázdný.</p>
+            <p>Žádné aktivity neodpovídají filtrům, případně je soubor activities.csv prázdný.</p>
         <?php endif; ?>
     </main>
     <footer>
 
     </footer>
 
+    <script>
+        document.querySelectorAll("[data-range-group]").forEach(function (group) {
+            const lower = group.querySelector("[data-range-lower]");
+            const upper = group.querySelector("[data-range-upper]");
+            const lowerOutput = group.querySelector('[data-range-output="lower"]');
+            const upperOutput = group.querySelector('[data-range-output="upper"]');
+            const format = group.dataset.format;
+
+            function formatValue(value) {
+                const number = Number(value);
+                if (format === "date") {
+                    return new Intl.DateTimeFormat("cs-CZ", { timeZone: "UTC" })
+                        .format(new Date(number * 1000));
+                }
+
+                const decimals = format === "speed" ? 1 : 2;
+                const formatted = number.toLocaleString("cs-CZ", {
+                    maximumFractionDigits: decimals
+                });
+
+                if (format === "minutes") return formatted + " min";
+                if (format === "distance") return formatted + " km";
+                return formatted + " km/h";
+            }
+
+            function update(changedInput) {
+                if (Number(lower.value) > Number(upper.value)) {
+                    if (changedInput === lower) {
+                        lower.value = upper.value;
+                    } else {
+                        upper.value = lower.value;
+                    }
+                }
+
+                lowerOutput.textContent = formatValue(lower.value);
+                upperOutput.textContent = formatValue(upper.value);
+            }
+
+            lower.addEventListener("input", function () { update(lower); });
+            upper.addEventListener("input", function () { update(upper); });
+            update(null);
+        });
+    </script>
 </body>
 </html>
