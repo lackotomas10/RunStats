@@ -1,4 +1,6 @@
 <?php
+
+use Dom\Document;
 $soubor = "activities.csv";
 $aktivity = [];
 $hlavicka = [];
@@ -251,6 +253,112 @@ foreach ($aktivity as $radek) {
 }
 
 $zobrazeneAktivity = array_slice($filtrovaneAktivity, 0, $pocetAktivit);
+
+$moznostiGrafu = [
+    "Vzdálenost" => [
+        "sloupec" => "Vzdálenost",
+        "typ" => "soucet",
+        "popisek" => "Vzdálenost (km)"
+    ],
+    "Aktivity" => [
+        "sloupec" => null,
+        "typ" => "pocet",
+        "popisek" => "Počet aktivit"
+    ],
+    "Aktivní čas" => [
+        "sloupec" => "Aktivní čas",
+        "typ" => "soucet",
+        "popisek" => "Aktivní čas (hodiny)"
+    ],
+    "Průměrná rychlost" => [
+        "sloupec" => "Průměrná rychlost",
+        "typ" => "prumer",
+        "popisek" => "Průměrná rychlost (km/h)"
+    ],
+    "Vnímaná námaha" => [
+        "sloupec" => "Vnímaná námaha",
+        "typ" => "prumer",
+        "popisek" => "Průměrná vnímaná námaha"
+    ],
+    "Průměrná tepová frekvence" => [
+        "sloupec" => "Průměrná tepová frekvence",
+        "typ" => "prumer",
+        "popisek" => "Průměrná tepová frekvence (tepů/min)"
+    ],
+    "Nastoupaná výška" => [
+        "sloupec" => "Nastoupaná výška",
+        "typ" => "soucet",
+        "popisek" => "Nastoupaná výška (m)"
+    ]
+];
+
+$vybranyGraf = $_GET["vyber"] ?? "Aktivity";
+if (!is_string($vybranyGraf) || !isset($moznostiGrafu[$vybranyGraf])) {
+    $vybranyGraf = "Aktivity";
+}
+
+$konfiguraceGrafu = $moznostiGrafu[$vybranyGraf];
+$indexHodnotyGrafu = $konfiguraceGrafu["sloupec"] !== null
+    ? array_search($konfiguraceGrafu["sloupec"], $hlavicka, true)
+    : false;
+$hodnotyGrafu = array_fill(1, 12, 0);
+$poctyProPrumer = array_fill(1, 12, 0);
+$aktualniRok = date("Y");
+
+if ($indexData !== false) {
+    foreach ($aktivity as $aktivita) {
+        $datum = DateTime::createFromFormat(
+            "j. n. Y H:i:s",
+            trim($aktivita[$indexData] ?? ""),
+            new DateTimeZone("UTC")
+        );
+
+        if ($datum === false || $datum->format("Y") !== $aktualniRok) {
+            continue;
+        }
+
+        $cisloMesice = (int)$datum->format("n");
+        if ($konfiguraceGrafu["typ"] === "pocet") {
+            $hodnotyGrafu[$cisloMesice]++;
+            continue;
+        }
+
+        if ($indexHodnotyGrafu === false) {
+            continue;
+        }
+
+        $surovaHodnota = str_replace(",", ".", trim($aktivita[$indexHodnotyGrafu] ?? ""));
+        if (!is_numeric($surovaHodnota)) {
+            continue;
+        }
+
+        $hodnota = (float)$surovaHodnota;
+        if ($vybranyGraf === "Vzdálenost" && trim($aktivita[$indexTypu] ?? "") === "Plavání") {
+            $hodnota /= 1000;
+        } elseif ($vybranyGraf === "Aktivní čas") {
+            $hodnota /= 3600;
+        } elseif ($vybranyGraf === "Průměrná rychlost") {
+            $hodnota *= 3.6;
+        }
+
+        if ($hodnota < 0 || ($vybranyGraf === "Průměrná rychlost" && $hodnota === 0.0)) {
+            continue;
+        }
+
+        $hodnotyGrafu[$cisloMesice] += $hodnota;
+        if ($konfiguraceGrafu["typ"] === "prumer") {
+            $poctyProPrumer[$cisloMesice]++;
+        }
+    }
+}
+
+if ($konfiguraceGrafu["typ"] === "prumer") {
+    foreach ($hodnotyGrafu as $cisloMesice => $soucet) {
+        if ($poctyProPrumer[$cisloMesice] > 0) {
+            $hodnotyGrafu[$cisloMesice] = $soucet / $poctyProPrumer[$cisloMesice];
+        }
+    }
+}
 ?>
 <!DOCTYPE html>
 <html lang="cs">
@@ -258,6 +366,7 @@ $zobrazeneAktivity = array_slice($filtrovaneAktivity, 0, $pocetAktivit);
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Document</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <style>
         .range-slider {
             position: relative;
@@ -456,6 +565,7 @@ $zobrazeneAktivity = array_slice($filtrovaneAktivity, 0, $pocetAktivit);
                                                 $hodnota = $datum->format("j. n. Y");
                                             }
                                         }
+
                                         if ($hlavicka[$index] === "Aktivní čas"&& is_numeric($hodnota)) {
                                             $puvodnicas = (int) round((float)$hodnota);
 
@@ -470,6 +580,7 @@ $zobrazeneAktivity = array_slice($filtrovaneAktivity, 0, $pocetAktivit);
                                                 }
 
                                         }
+
                                         if ($hlavicka[$index] === "Vzdálenost"){
                                             $hodnota = str_replace(",", ".", $hodnota);;
 
@@ -479,6 +590,7 @@ $zobrazeneAktivity = array_slice($filtrovaneAktivity, 0, $pocetAktivit);
                                             $jednotka = $typAktivity === "Plavání" ? "m" : "km";
                                             $hodnota .= " " . $jednotka;
                                         }
+
                                         if ($hlavicka[$index] === "Maximální tepová frekvence"||$hlavicka[$index] === "Průměrná tepová frekvence"){
                                             if($hodnota){
                                                 $prevedeny = (int) $hodnota;
@@ -486,6 +598,7 @@ $zobrazeneAktivity = array_slice($filtrovaneAktivity, 0, $pocetAktivit);
                                             }
                                             
                                         }
+
                                         if ($hlavicka[$index] === "Průměrná rychlost"){
                                             $indexTypu = array_search("Typ aktivity", $hlavicka, true);
                                             $typAktivity = $radek[$indexTypu] ?? "";
@@ -500,6 +613,7 @@ $zobrazeneAktivity = array_slice($filtrovaneAktivity, 0, $pocetAktivit);
 
                                                 $hodnota = sprintf("%d:%02d min/km", $minuty, $sekundy);
                                             }
+
                                             elseif ($typAktivity === "Plavání"){
                                                 $tempoMinNa100m = 1.66667 / (float)$rychlost;
                                                 $celkemSekund = (int) round($tempoMinNa100m * 60);
@@ -510,11 +624,13 @@ $zobrazeneAktivity = array_slice($filtrovaneAktivity, 0, $pocetAktivit);
                                                 $hodnota = sprintf("%d:%02d min/100m", $minuty, $sekundy);
 
                                             }
+
                                             else{
                                                 $rychlostKmH = round((float)$rychlost * 3.6, 2);
                                                 $hodnota = $rychlostKmH . " km/h";
                                             }
                                         }
+
                                         if($hlavicka[$index] === "Nastoupaná výška"){
                                             $nastVyska = round((float)$hodnota);
                                             $hodnota = $nastVyska . " m";
@@ -528,14 +644,49 @@ $zobrazeneAktivity = array_slice($filtrovaneAktivity, 0, $pocetAktivit);
                     <?php endforeach; ?>
                 </tbody>
             </table>
-            <p>Zobrazeno <?= count($zobrazeneAktivity) ?> z <?= count($filtrovaneAktivity) ?> vyfiltrovaných aktivit.</p>
+            <p>Zobrazeno <?= count($zobrazeneAktivity) ?> z <?= count($aktivity) ?>  aktivit.</p>
         <?php else: ?>
             <p>Žádné aktivity neodpovídají filtrům, případně je soubor activities.csv prázdný.</p>
         <?php endif; ?>
+
+            <!-- ===== GRAFY A STATISTIKY ===== -->
+
+        <section id="GrafySection">
+            <h2>Grafy</h2>
+            <h3><?php echo date("Y") ?></h3>
+            <form method="get" style="dysplay: flex;">
+                <select name="vyber" id="vyber">
+                    <?php foreach ($moznostiGrafu as $nazevGrafu => $konfigurace): ?>
+                        <option
+                            value="<?= htmlspecialchars($nazevGrafu, ENT_QUOTES, "UTF-8") ?>"
+                            <?= $vybranyGraf === $nazevGrafu ? "selected" : "" ?>
+                        >
+                            <?= htmlspecialchars($nazevGrafu, ENT_QUOTES, "UTF-8") ?>
+                        </option>
+                    <?php endforeach; ?>
+
+                </select>
+                <label for="vyber">každý měsíc</label> <button>vytvořit graf</button>
+            </form>
+            <script>
+                window.hodnotyGrafu = <?= json_encode(array_values($hodnotyGrafu)) ?>;
+                window.nazevGrafu = <?= json_encode($konfiguraceGrafu["popisek"]) ?>;
+            </script>
+            
+            <div id="Grafdiv">
+                <canvas id="Graf">
+
+                </canvas>
+
+            </div>
+
+        </section>
+
     </main>
     <footer>
 
     </footer>
+    <script src="chart.js"></script>
 
     <script>
         document.querySelectorAll("[data-range-group]").forEach(function (group) {
