@@ -1,5 +1,12 @@
 const hodnotyGrafu = window.hodnotyGrafu;
 const nazevGrafu = window.nazevGrafu;
+const dulezitaBarva = getComputedStyle(document.documentElement)
+    .getPropertyValue("--Dulezite")
+    .trim();
+
+const rgbKanaly = dulezitaBarva.match(/\d+/g);
+const pruhlednaDulezitaBarva =`rgba(${rgbKanaly[0]}, ${rgbKanaly[1]}, ${rgbKanaly[2]}, 0.3)`;
+const menepruhlednaDulezitaBarva =`rgba(${rgbKanaly[0]}, ${rgbKanaly[1]}, ${rgbKanaly[2]}, 0.6)`;
 
 new Chart(document.getElementById("Graf"), {
     type: "line",
@@ -9,12 +16,16 @@ new Chart(document.getElementById("Graf"), {
             "Červenec", "Srpen", "Září", "Říjen", "Listopad", "Prosinec"
         ],
         datasets: [{
+            backgroundColor: dulezitaBarva,
+            borderColor: pruhlednaDulezitaBarva,
             label: nazevGrafu,
+            pointRadius: 4,
             data: hodnotyGrafu
         }]
     },
     options: {
         responsive: true,
+        aspectRatio: 16 / 9,
         scales: {
             y: {
                 beginAtZero: true
@@ -50,12 +61,14 @@ new Chart(document.getElementById("BodovyGraf"), {
         datasets: [{
             label: "Aktivity",
             data: window.bodyGrafu,
-            backgroundColor: "rgba(23, 59, 99, 0.7)",
+            backgroundColor: menepruhlednaDulezitaBarva,
+            borderColor: menepruhlednaDulezitaBarva,
             pointRadius: 5,
             pointHoverRadius: 8
         }]
     },
     options: {
+        aspectRatio: 16 / 9,
         responsive: true,
         scales: {
             x: {
@@ -114,14 +127,15 @@ new Chart(document.getElementById("TydnovyGraf"), {
         datasets: [{
             label: "Vnímané relativní úsilí",
             data: window.relativniUsiliPoTydnech,
-            borderColor: "#b54708",
-            backgroundColor: "rgba(181, 71, 8, 0.15)",
+            borderColor: dulezitaBarva,
+            backgroundColor: pruhlednaDulezitaBarva,
             pointRadius: 3,
             tension: 0.25,
             fill: true
         }]
     },
     options: {
+        aspectRatio: 16 / 9,
         responsive: true,
         scales: {
             y: {

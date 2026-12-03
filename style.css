@@ -1,0 +1,153 @@
+html{
+    scroll-behavior: smooth;
+}
+
+:root {
+  --Pozadi: rgb(249 248 244);
+  --Dulezite: rgb(252 82 0);
+  --NormalText: rgb(47 45 27);
+  --Nadpis: rgb(214, 92, 51);
+  --Pozadi2: rgb(232 229 219);
+  --Pozadi3: rgb(180, 173, 147);
+  --Contrast: rgb(99 102 241);
+
+}
+
+*{
+    color: var(--NormalText);
+    body{
+        
+        background-color: var(--Pozadi);
+    }
+    h2,h3{
+        color: var(--Nadpis);
+    }
+    
+    p,label,td{
+        color: var(--NormalText);
+
+    }
+
+    h1,button,a,th,input{
+        color: var(--Dulezite);
+    }
+    
+}
+
+input,select{
+    transition: 0.5s;
+    background-color: var(--Pozadi2);
+    border-radius: 19px;
+    border-color: var(--NormalText);
+    outline: none;
+    margin: 2px;
+
+
+}
+
+input,select:focus{
+    transition: 0.5s;
+    background-color: var(--Pozadi);
+    border-color: var(--Dulezite);
+
+}
+
+button{
+    margin: 5px;
+    transition: 0.5s;
+    background-color: var(--Pozadi2);
+    border-radius: 19px;
+    border-color: var(--NormalText);
+}
+
+button:hover{
+    scale: 1.1;
+    transition: 0.5s;
+    background-color: var(--Pozadi);
+    border-color: var(--Dulezite);
+}
+
+.range-slider {
+    position: relative;
+    height: 24px;
+
+}
+
+#Grafdiv,#BodovyGrafDiv,#TydnovyGrafDiv {
+    border-radius: 19px;
+    border: 2px solid var(--NormalText);
+    max-width: 700px;
+
+}
+
+fieldset{
+    border: 2px solid var(--Nadpis);
+    width: 50%;
+}
+
+.range-slider::before {
+    content: "";
+    position: absolute;
+    top: 50%;
+    right: 0;
+    left: 0;
+    height: 4px;
+    background: var(--Pozadi3);
+    transform: translateY(-50%);
+    z-index: 0;
+}
+
+.range-selection {
+    position: absolute;
+    top: 50%;
+    height: 4px;
+    background: var(--Contrast);
+    transform: translateY(-50%);
+    pointer-events: none;
+    z-index: 1;
+}
+
+.range-slider input[type="range"] {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 24px;
+    margin: 0;
+    pointer-events: none;
+    appearance: none;
+    background: transparent;
+    z-index: 2;
+}
+
+.range-slider input[type="range"]::-webkit-slider-runnable-track {
+    height: 4px;
+    background: transparent;
+}
+
+.range-slider input[type="range"]::-moz-range-track {
+    height: 4px;
+    background: transparent;
+}
+
+.range-slider input[type="range"]::-webkit-slider-thumb {
+    width: 14px;
+    height: 14px;
+    margin-top: -5px;
+    border: 0;
+    border-radius: 50%;
+    pointer-events: auto;
+    appearance: none;
+    background: var(--Contrast);
+    cursor: pointer;
+}
+
+.range-slider input[type="range"]::-moz-range-thumb {
+    width: 14px;
+    height: 14px;
+    border: 0;
+    border-radius: 50%;
+    pointer-events: auto;
+    background: var(--Pozadi);
+    cursor: pointer;
+}

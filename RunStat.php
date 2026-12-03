@@ -518,66 +518,9 @@ if ($indexRelativnihoUsili !== false && $indexData !== false) {
     <title>Document</title>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <style>
-        .range-slider {
-            position: relative;
-            height: 24px;
-        }
 
-        .range-slider::before {
-            content: "";
-            position: absolute;
-            top: 50%;
-            right: 0;
-            left: 0;
-            height: 4px;
-            background: #b8b8b8;
-            transform: translateY(-50%);
-        }
-
-        .range-slider input[type="range"] {
-            position: absolute;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 24px;
-            margin: 0;
-            pointer-events: none;
-            appearance: none;
-            background: transparent;
-        }
-
-        .range-slider input[type="range"]::-webkit-slider-runnable-track {
-            height: 4px;
-            background: transparent;
-        }
-
-        .range-slider input[type="range"]::-moz-range-track {
-            height: 4px;
-            background: transparent;
-        }
-
-        .range-slider input[type="range"]::-webkit-slider-thumb {
-            width: 14px;
-            height: 14px;
-            margin-top: -5px;
-            border: 0;
-            border-radius: 50%;
-            pointer-events: auto;
-            appearance: none;
-            background: #173b63;
-            cursor: pointer;
-        }
-
-        .range-slider input[type="range"]::-moz-range-thumb {
-            width: 14px;
-            height: 14px;
-            border: 0;
-            border-radius: 50%;
-            pointer-events: auto;
-            background: #173b63;
-            cursor: pointer;
-        }
     </style>
+    <link rel="stylesheet" href="style.css">
 </head>
 <body>
     <h1>RunStats</h1>
@@ -624,6 +567,7 @@ if ($indexRelativnihoUsili !== false && $indexData !== false) {
                                 min="<?= (int)$minimumDatum ?>" max="<?= (int)$maximumDatum ?>" step="86400"
                                 value="<?= (int)$datumOd ?>" data-range-lower
                                 <?= $mezeRozmezi["datum"]["min"] === null ? "disabled" : "" ?>>
+                            <div class="range-selection" data-range-selection></div>
                             <input type="range" id="datum_do" name="datum_do"
                                 min="<?= (int)$minimumDatum ?>" max="<?= (int)$maximumDatum ?>" step="86400"
                                 value="<?= (int)$datumDo ?>" data-range-upper
@@ -640,6 +584,7 @@ if ($indexRelativnihoUsili !== false && $indexData !== false) {
                                 min="<?= (int)$minimumCas ?>" max="<?= (int)$maximumCas ?>" step="1"
                                 value="<?= (int)$casOd ?>" data-range-lower
                                 <?= $mezeRozmezi["cas"]["min"] === null ? "disabled" : "" ?>>
+                            <div class="range-selection" data-range-selection></div>
                             <input type="range" id="cas_do" name="cas_do"
                                 min="<?= (int)$minimumCas ?>" max="<?= (int)$maximumCas ?>" step="1"
                                 value="<?= (int)$casDo ?>" data-range-upper
@@ -657,6 +602,7 @@ if ($indexRelativnihoUsili !== false && $indexData !== false) {
                                 max="<?= htmlspecialchars((string)$maximumVzdalenost, ENT_QUOTES, "UTF-8") ?>" step="any"
                                 value="<?= htmlspecialchars((string)$vzdalenostOd, ENT_QUOTES, "UTF-8") ?>" data-range-lower
                                 <?= $mezeRozmezi["vzdalenost"]["min"] === null ? "disabled" : "" ?>>
+                            <div class="range-selection" data-range-selection></div>
                             <input type="range" id="vzdalenost_do" name="vzdalenost_do"
                                 min="<?= htmlspecialchars((string)$minimumVzdalenost, ENT_QUOTES, "UTF-8") ?>"
                                 max="<?= htmlspecialchars((string)$maximumVzdalenost, ENT_QUOTES, "UTF-8") ?>" step="any"
@@ -675,6 +621,7 @@ if ($indexRelativnihoUsili !== false && $indexData !== false) {
                                 max="<?= htmlspecialchars((string)$maximumRychlost, ENT_QUOTES, "UTF-8") ?>" step="any"
                                 value="<?= htmlspecialchars((string)$rychlostOd, ENT_QUOTES, "UTF-8") ?>" data-range-lower
                                 <?= $mezeRozmezi["rychlost"]["min"] === null ? "disabled" : "" ?>>
+                            <div class="range-selection" data-range-selection></div>
                             <input type="range" id="rychlost_do" name="rychlost_do"
                                 min="<?= htmlspecialchars((string)$minimumRychlost, ENT_QUOTES, "UTF-8") ?>"
                                 max="<?= htmlspecialchars((string)$maximumRychlost, ENT_QUOTES, "UTF-8") ?>" step="any"
@@ -897,6 +844,7 @@ if ($indexRelativnihoUsili !== false && $indexData !== false) {
         document.querySelectorAll("[data-range-group]").forEach(function (group) {
             const lower = group.querySelector("[data-range-lower]");
             const upper = group.querySelector("[data-range-upper]");
+            const selection = group.querySelector("[data-range-selection]");
             const lowerOutput = group.querySelector('[data-range-output="lower"]');
             const upperOutput = group.querySelector('[data-range-output="upper"]');
             const format = group.dataset.format;
@@ -927,6 +875,18 @@ if ($indexRelativnihoUsili !== false && $indexData !== false) {
                     }
                 }
 
+                const min = Number(lower.min);
+                const max = Number(lower.max);
+                const range = max - min;
+                const lowerPercent = range > 0
+                    ? ((Number(lower.value) - min) / range) * 100
+                    : 0;
+                const upperPercent = range > 0
+                    ? ((Number(upper.value) - min) / range) * 100
+                    : 100;
+
+                selection.style.left = lowerPercent + "%";
+                selection.style.right = (100 - upperPercent) + "%";
                 lowerOutput.textContent = formatValue(lower.value);
                 upperOutput.textContent = formatValue(upper.value);
             }
