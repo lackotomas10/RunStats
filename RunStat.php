@@ -306,7 +306,7 @@ $poctyProPrumer = array_fill(1, 12, 0);
 $aktualniRok = date("Y");
 
 if ($indexData !== false) {
-    foreach ($aktivity as $aktivita) {
+    foreach ($filtrovaneAktivity as $aktivita) {
         $datum = DateTime::createFromFormat(
             "j. n. Y H:i:s",
             trim($aktivita[$indexData] ?? ""),
@@ -356,7 +356,157 @@ if ($konfiguraceGrafu["typ"] === "prumer") {
     foreach ($hodnotyGrafu as $cisloMesice => $soucet) {
         if ($poctyProPrumer[$cisloMesice] > 0) {
             $hodnotyGrafu[$cisloMesice] = $soucet / $poctyProPrumer[$cisloMesice];
+        } else {
+            $hodnotyGrafu[$cisloMesice] = null;
         }
+    }
+}
+
+$moznostiOs = [
+    "datum" => [
+        "sloupec" => "Datum aktivity",
+        "typ" => "datum",
+        "popisek" => "Datum aktivity"
+    ],
+    "vzdalenost" => [
+        "sloupec" => "Vzdálenost",
+        "typ" => "vzdalenost",
+        "popisek" => "Vzdálenost (km)"
+    ],
+    "aktivni_cas" => [
+        "sloupec" => "Aktivní čas",
+        "typ" => "cas",
+        "popisek" => "Aktivní čas (hodiny)"
+    ],
+    "rychlost" => [
+        "sloupec" => "Průměrná rychlost",
+        "typ" => "rychlost",
+        "popisek" => "Průměrná rychlost (km/h)"
+    ],
+    "tep" => [
+        "sloupec" => "Průměrná tepová frekvence",
+        "typ" => "kladne",
+        "popisek" => "Průměrná tepová frekvence (tepů/min)"
+    ],
+    "namaha" => [
+        "sloupec" => "Vnímaná námaha",
+        "typ" => "cislo",
+        "popisek" => "Vnímaná námaha"
+    ],
+    "prevyseni" => [
+        "sloupec" => "Nastoupaná výška",
+        "typ" => "cislo",
+        "popisek" => "Nastoupaná výška (m)"
+    ]
+];
+
+$osaX = $_GET["osa_x"] ?? "vzdalenost";
+$osaY = $_GET["osa_y"] ?? "rychlost";
+if (!is_string($osaX) || !isset($moznostiOs[$osaX])) {
+    $osaX = "vzdalenost";
+}
+if (!is_string($osaY) || !isset($moznostiOs[$osaY])) {
+    $osaY = "rychlost";
+}
+
+$konfiguraceOsyX = $moznostiOs[$osaX];
+$konfiguraceOsyY = $moznostiOs[$osaY];
+$indexOsyX = array_search($konfiguraceOsyX["sloupec"], $hlavicka, true);
+$indexOsyY = array_search($konfiguraceOsyY["sloupec"], $hlavicka, true);
+$indexNazvuAktivity = array_search("Název aktivity", $hlavicka, true);
+$bodyGrafu = [];
+
+$ziskejHodnotuOsy = function ($aktivita, $index, $konfigurace) use ($indexTypu) {
+    if ($index === false) {
+        return null;
+    }
+
+    if ($konfigurace["typ"] === "datum") {
+        $datum = DateTime::createFromFormat(
+            "j. n. Y H:i:s",
+            trim($aktivita[$index] ?? ""),
+            new DateTimeZone("UTC")
+        );
+
+        return $datum === false ? null : $datum->getTimestamp() * 1000;
+    }
+
+    $surovaHodnota = str_replace(",", ".", trim($aktivita[$index] ?? ""));
+    if (!is_numeric($surovaHodnota)) {
+        return null;
+    }
+
+    $hodnota = (float)$surovaHodnota;
+    if ($konfigurace["typ"] === "vzdalenost") {
+        if ($hodnota < 0) {
+            return null;
+        }
+        if (trim($aktivita[$indexTypu] ?? "") === "Plavání") {
+            $hodnota /= 1000;
+        }
+    } elseif ($konfigurace["typ"] === "cas") {
+        if ($hodnota < 0) {
+            return null;
+        }
+        $hodnota /= 3600;
+    } elseif ($konfigurace["typ"] === "rychlost") {
+        if ($hodnota <= 0) {
+            return null;
+        }
+        $hodnota *= 3.6;
+    } elseif ($konfigurace["typ"] === "kladne" && $hodnota <= 0) {
+        return null;
+    } elseif ($hodnota < 0) {
+        return null;
+    }
+
+    return $hodnota;
+};
+
+foreach ($filtrovaneAktivity as $aktivita) {
+    $x = $ziskejHodnotuOsy($aktivita, $indexOsyX, $konfiguraceOsyX);
+    $y = $ziskejHodnotuOsy($aktivita, $indexOsyY, $konfiguraceOsyY);
+    if ($x === null || $y === null) {
+        continue;
+    }
+
+    $bodyGrafu[] = [
+        "x" => $x,
+        "y" => $y,
+        "nazev" => trim($aktivita[$indexNazvuAktivity] ?? "Aktivita"),
+        "typ" => trim($aktivita[$indexTypu] ?? "")
+    ];
+}
+
+$indexRelativnihoUsili = array_search("Vnímané relativní úsilí", $hlavicka, true);
+$posledniDenRoku = new DateTime($aktualniRok . "-12-28", new DateTimeZone("UTC"));
+$pocetTydnu = (int)$posledniDenRoku->format("W");
+$relativniUsiliPoTydnech = array_fill(1, $pocetTydnu, 0);
+$popiskyTydnu = [];
+
+for ($tyden = 1; $tyden <= $pocetTydnu; $tyden++) {
+    $popiskyTydnu[] = "Týden " . $tyden;
+}
+
+if ($indexRelativnihoUsili !== false && $indexData !== false) {
+    foreach ($filtrovaneAktivity as $aktivita) {
+        $datum = DateTime::createFromFormat(
+            "j. n. Y H:i:s",
+            trim($aktivita[$indexData] ?? ""),
+            new DateTimeZone("UTC")
+        );
+
+        if ($datum === false || $datum->format("o") !== $aktualniRok) {
+            continue;
+        }
+
+        $suroveUsili = str_replace(",", ".", trim($aktivita[$indexRelativnihoUsili] ?? ""));
+        if (!is_numeric($suroveUsili) || (float)$suroveUsili < 0) {
+            continue;
+        }
+
+        $cisloTydne = (int)$datum->format("W");
+        $relativniUsiliPoTydnech[$cisloTydne] += (float)$suroveUsili;
     }
 }
 ?>
@@ -440,7 +590,7 @@ if ($konfiguraceGrafu["typ"] === "prumer") {
        <main>
         <h2>Načteno aktivit: <?= count($aktivity) ?></h2>
         <div>
-            <form method="get">
+            <form method="get" action="#FiltryDiv" id="filtryForm">
                 <label for="pocet">Počet aktivit k zobrazení:</label>
                 <input
                     type="number"
@@ -533,7 +683,7 @@ if ($konfiguraceGrafu["typ"] === "prumer") {
                         </div>
                     </fieldset>
                 </div>
-                <button type="submit">Zobrazit</button>
+                <button type="submit">Filtrovat</button>
             </form>
         </div>
 
@@ -654,8 +804,8 @@ if ($konfiguraceGrafu["typ"] === "prumer") {
         <section id="GrafySection">
             <h2>Grafy</h2>
             <h3><?php echo date("Y") ?></h3>
-            <form method="get" style="dysplay: flex;">
-                <select name="vyber" id="vyber">
+            <div style="display: flex;">
+                <select name="vyber" id="vyber" form="filtryForm">
                     <?php foreach ($moznostiGrafu as $nazevGrafu => $konfigurace): ?>
                         <option
                             value="<?= htmlspecialchars($nazevGrafu, ENT_QUOTES, "UTF-8") ?>"
@@ -666,8 +816,9 @@ if ($konfiguraceGrafu["typ"] === "prumer") {
                     <?php endforeach; ?>
 
                 </select>
-                <label for="vyber">každý měsíc</label> <button>vytvořit graf</button>
-            </form>
+                <label for="vyber">každý měsíc</label>
+                <button type="submit" form="filtryForm" formaction="#GrafySection">vytvořit graf</button>
+            </div>
             <script>
                 window.hodnotyGrafu = <?= json_encode(array_values($hodnotyGrafu)) ?>;
                 window.nazevGrafu = <?= json_encode($konfiguraceGrafu["popisek"]) ?>;
@@ -680,6 +831,60 @@ if ($konfiguraceGrafu["typ"] === "prumer") {
 
             </div>
 
+        </section>
+
+        <section id="BodovyGrafSection">
+            <h2>Bodový graf aktivit</h2>
+            <div style="display: flex;">
+                <label for="osa_x">Osa X:</label>
+                <select name="osa_x" id="osa_x" form="filtryForm">
+                    <?php foreach ($moznostiOs as $klicOsy => $konfiguraceOsy): ?>
+                        <option
+                            value="<?= htmlspecialchars($klicOsy, ENT_QUOTES, "UTF-8") ?>"
+                            <?= $osaX === $klicOsy ? "selected" : "" ?>
+                        >
+                            <?= htmlspecialchars($konfiguraceOsy["popisek"], ENT_QUOTES, "UTF-8") ?>
+                        </option>
+                    <?php endforeach; ?>
+                </select>
+
+                <label for="osa_y">Osa Y:</label>
+                <select name="osa_y" id="osa_y" form="filtryForm">
+                    <?php foreach ($moznostiOs as $klicOsy => $konfiguraceOsy): ?>
+                        <option
+                            value="<?= htmlspecialchars($klicOsy, ENT_QUOTES, "UTF-8") ?>"
+                            <?= $osaY === $klicOsy ? "selected" : "" ?>
+                        >
+                            <?= htmlspecialchars($konfiguraceOsy["popisek"], ENT_QUOTES, "UTF-8") ?>
+                        </option>
+                    <?php endforeach; ?>
+                </select>
+
+                <button type="submit" form="filtryForm" formaction="#BodovyGrafSection">Vytvořit bodový graf</button>
+            </div>
+            <script>
+                window.bodyGrafu = <?= json_encode($bodyGrafu, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
+                window.popisekOsyX = <?= json_encode($konfiguraceOsyX["popisek"]) ?>;
+                window.popisekOsyY = <?= json_encode($konfiguraceOsyY["popisek"]) ?>;
+                window.typOsyX = <?= json_encode($konfiguraceOsyX["typ"]) ?>;
+                window.typOsyY = <?= json_encode($konfiguraceOsyY["typ"]) ?>;
+            </script>
+            <div id="BodovyGrafDiv">
+                <canvas id="BodovyGraf"></canvas>
+            </div>
+        </section>
+
+        <section id="TydnovyGrafSection">
+            <h2>Relativní úsilí po týdnech</h2>
+            <button type="submit" form="filtryForm" formaction="#TydnovyGrafSection">Zobrazit týdenní graf</button>
+            <script>
+                window.popiskyTydnu = <?= json_encode($popiskyTydnu) ?>;
+                window.relativniUsiliPoTydnech = <?= json_encode(array_values($relativniUsiliPoTydnech)) ?>;
+                window.rokRelativnihoUsili = <?= json_encode($aktualniRok) ?>;
+            </script>
+            <div id="TydnovyGrafDiv">
+                <canvas id="TydnovyGraf"></canvas>
+            </div>
         </section>
 
     </main>
