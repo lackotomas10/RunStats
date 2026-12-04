@@ -48,6 +48,7 @@ nav{
         font-size: 24px;
         text-shadow: 2px 2px 0 var(--DarkContrast);
     }
+    border-bottom: 2px solid var(--Pozadi2);
 }
 
 
@@ -75,18 +76,22 @@ nav{
     
 }
 
-input,select,input[type="number"]{
+main{
+    margin-left: 15px;
+}
+
+input,button,select,input[type="number"]{
     transition: 0.5s;
     background-color: var(--Pozadi2);
     border-radius: 19px;
-    border: 2px solid var(--NormalText);
+    border: 2px solid var(--Contrast);
     outline: none;
     margin: 2px;
 
 
 }
 
-input,select:focus{
+input:focus,select:focus{
     transition: 0.5s;
     background-color: var(--Pozadi);
     border-color: var(--Dulezite);
@@ -102,7 +107,7 @@ button{
     transition: 0.5s;
     background-color: var(--Pozadi2);
     border-radius: 19px;
-    border: 2px solid var(--NormalText);
+    border: 2px solid var(--Contrast);
 }
 
 button:hover{
@@ -115,6 +120,7 @@ button:hover{
 table{
     border: 3px solid var(--Nadpis);
     border-radius: 4px;
+    width: 500px;
     th{
         border: 2px solid var(--Nadpis);
         white-space: 2px;
@@ -141,17 +147,24 @@ label{
 
 }
 
+.Podnadpis{
+    font-size: 15px;
+    margin-top: -16px;
+    margin-left: 10px;
+}
+
 #Grafdiv,#BodovyGrafDiv,#TydnovyGrafDiv,#KumulativniGrafSection {
     border-radius: 19px;
     border: 2px solid var(--NormalText);
-    max-width: 700px;
+    max-width: 800px;
     background-color: var(--Pozadi2);
 
 }
 
 fieldset{
     border: 2px solid var(--Nadpis);
-    width: 50%;
+    max-width: 800px;
+    width: 60%;
     border-radius: 11px;
 }
 

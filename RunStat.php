@@ -585,7 +585,7 @@ if ($indexRelativnihoUsili !== false && $indexData !== false) {
 
     <header>
         <nav>
-            <a href="#Graf">Graf</a><a href="#TabulkaAktivit">Aktivity</a><a href="">Wrapped</a> <!-- Přidat část s wrapped /vlastní soubor v html -->
+            <a href="#PocetAktivit">Graf</a><a href="#vzdalenost_do">Aktivity</a><a href="">Wrapped</a> <!-- Přidat část s wrapped /vlastní soubor v html -->
 
         </nav>
     </header>
@@ -709,7 +709,7 @@ if ($indexRelativnihoUsili !== false && $indexData !== false) {
                                 elseif($hlavicka[$index] === "Průměrná rychlost")
                                     echo "Rychlost";
                                 elseif($hlavicka[$index] === "Průměrná tepová frekvence")
-                                    echo "Průměrný tep";
+                                    echo "Prům. tep";
                                 elseif($hlavicka[$index] === "Maximální tepová frekvence")
                                     echo "Max. tep";
                                 elseif($hlavicka[$index] === "Vybavení na aktivitu")
@@ -821,9 +821,9 @@ if ($indexRelativnihoUsili !== false && $indexData !== false) {
                     <?php endforeach; ?>
                 </tbody>
             </table>
-            <p>Zobrazeno <?= count($zobrazeneAktivity) ?> z <?= count($aktivity) ?>  aktivit.</p>
+            <p id="PocetAktivit">Zobrazeno <?= count($zobrazeneAktivity) ?> z <?= count($aktivity) ?>  aktivit.</p>
         <?php else: ?>
-            <p>Žádné aktivity neodpovídají filtrům, případně je soubor activities.csv prázdný.</p>
+            <p id="PocetAktivit">Žádné aktivity neodpovídají filtrům, případně je soubor activities.csv prázdný.</p>
         <?php endif; ?>
 
             <!-- ===== GRAFY A STATISTIKY ===== -->
@@ -937,6 +937,16 @@ if ($indexRelativnihoUsili !== false && $indexData !== false) {
             <div id="KumulativniGrafDiv">
                 <canvas id="KumulativniGraf"></canvas>
             </div>
+        </section>
+
+        <section id="WrappedPreviewSection">
+            <h2>Runstats wrapped </h2>
+            <p class="Podnadpis">Váš rok sportu zabalený - statistiky grafy a více</p>
+            <div id="Preview">
+                <!-- dodělat náhled po zamlžení wrapped.html -->
+
+            </div>
+
         </section>
 
     </main>
