@@ -151,3 +151,63 @@ new Chart(document.getElementById("TydnovyGraf"), {
         }
     }
 });
+
+new Chart(document.getElementById("KumulativniGraf"), {
+    type: "line",
+    data: {
+        datasets: [{
+            label: window.kumulativniPopisek,
+            data: window.kumulativniBodyGrafu,
+            borderColor: dulezitaBarva,
+            backgroundColor: pruhlednaDulezitaBarva,
+            pointRadius: 2,
+            tension: 0,
+            fill: false
+        }]
+    },
+    options: {
+        responsive: true,
+        aspectRatio: 16 / 9,
+        scales: {
+            x: {
+                type: "linear",
+                min: Date.UTC(window.rokKumulativnihoGrafu, 0, 1),
+                max: Date.UTC(window.rokKumulativnihoGrafu, 11, 31),
+                title: {
+                    display: true,
+                    text: "Datum aktivity (" + window.rokKumulativnihoGrafu + ")"
+                },
+                ticks: {
+                    callback: function (value) {
+                        return formatScatterValue(value, "datum");
+                    }
+                }
+            },
+            y: {
+                beginAtZero: true,
+                title: {
+                    display: true,
+                    text: window.kumulativniHodnotaPopisek
+                }
+            }
+        },
+        plugins: {
+            legend: { display: false },
+            title: {
+                display: true,
+                text: window.kumulativniPopisek + " (" + window.rokKumulativnihoGrafu + ")"
+            },
+            tooltip: {
+                callbacks: {
+                    title: function (items) {
+                        return formatScatterValue(items[0].parsed.x, "datum");
+                    },
+                    label: function (context) {
+                        return window.kumulativniHodnotaPopisek + ": "
+                            + formatScatterValue(context.parsed.y, "cislo");
+                    }
+                }
+            }
+        }
+    }
+});

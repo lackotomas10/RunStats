@@ -1,5 +1,8 @@
 html{
     scroll-behavior: smooth;
+    margin: 0;
+    padding: 0;
+    width: 100%;
 }
 
 :root {
@@ -10,13 +13,51 @@ html{
   --Pozadi2: rgb(232 229 219);
   --Pozadi3: rgb(180, 173, 147);
   --Contrast: rgb(99 102 241);
+  --DarkContrast: rgb(26, 26, 63);
 
 }
 
+#HlavniNadpis{
+    text-align: center;
+    background-color: var(--Dulezite);
+    color: var(--Pozadi);
+    text-shadow: 3px 3px 0 var(--DarkContrast);
+    font-size: 100px;
+    margin-top: 0;
+    margin-bottom: 0;
+    padding-top: 13px;
+}
+
+
+nav{
+    display: flex;
+    justify-content: space-around;
+    margin-top: 0;
+    text-align: center;
+    background-color: var(--Dulezite);
+    height: 30px;
+    a{
+        transition: 0.5s;
+        color: var(--Pozadi);
+        text-decoration: none;
+        text-shadow: 1px 1px 0 var(--DarkContrast);
+    }
+    a:hover{
+        margin-top: -3px;
+        transition: 0.5s;
+        font-size: 24px;
+        text-shadow: 2px 2px 0 var(--DarkContrast);
+    }
+}
+
+
 *{
+    font-family: "Boathouse", sans-serif;;
     color: var(--NormalText);
     body{
-        
+        margin: 0;
+        padding: 0;
+        width: 100%;
         background-color: var(--Pozadi);
     }
     h2,h3{
@@ -34,11 +75,11 @@ html{
     
 }
 
-input,select{
+input,select,input[type="number"]{
     transition: 0.5s;
     background-color: var(--Pozadi2);
     border-radius: 19px;
-    border-color: var(--NormalText);
+    border: 2px solid var(--NormalText);
     outline: none;
     margin: 2px;
 
@@ -52,12 +93,16 @@ input,select:focus{
 
 }
 
+input[type="checkbox"]:checked {
+    accent-color: var(--Dulezite);
+}
+
 button{
     margin: 5px;
     transition: 0.5s;
     background-color: var(--Pozadi2);
     border-radius: 19px;
-    border-color: var(--NormalText);
+    border: 2px solid var(--NormalText);
 }
 
 button:hover{
@@ -67,22 +112,47 @@ button:hover{
     border-color: var(--Dulezite);
 }
 
+table{
+    border: 3px solid var(--Nadpis);
+    border-radius: 4px;
+    th{
+        border: 2px solid var(--Nadpis);
+        white-space: 2px;
+        border-radius: 2px;
+    }
+    td{
+        border: 2px solid var(--Pozadi3);
+        white-space: nowrap;
+        border-radius: 2px;
+    }
+    tr:hover{
+        background-color: var(--Pozadi2);
+    }
+}
+
+label{
+    transform: translateY(4px);
+    margin: 3px;
+}
+
 .range-slider {
     position: relative;
     height: 24px;
 
 }
 
-#Grafdiv,#BodovyGrafDiv,#TydnovyGrafDiv {
+#Grafdiv,#BodovyGrafDiv,#TydnovyGrafDiv,#KumulativniGrafSection {
     border-radius: 19px;
     border: 2px solid var(--NormalText);
     max-width: 700px;
+    background-color: var(--Pozadi2);
 
 }
 
 fieldset{
     border: 2px solid var(--Nadpis);
     width: 50%;
+    border-radius: 11px;
 }
 
 .range-slider::before {
@@ -109,6 +179,7 @@ fieldset{
 
 .range-slider input[type="range"] {
     position: absolute;
+    border: none;
     top: 0;
     left: 0;
     width: 100%;

@@ -400,6 +400,22 @@ $moznostiOs = [
     ]
 ];
 
+$moznostiKumulativnihoGrafu = [
+    "vzdalenost" => $moznostiOs["vzdalenost"],
+    "aktivni_cas" => $moznostiOs["aktivni_cas"],
+    "prevyseni" => $moznostiOs["prevyseni"],
+    "aktivity" => [
+        "sloupec" => null,
+        "typ" => "pocet",
+        "popisek" => "Počet aktivit"
+    ]
+];
+$kumulativniHodnota = $_GET["kumulativni_hodnota"] ?? "vzdalenost";
+if (!is_string($kumulativniHodnota) || !isset($moznostiKumulativnihoGrafu[$kumulativniHodnota])) {
+    $kumulativniHodnota = "vzdalenost";
+}
+$konfiguraceKumulativniHodnoty = $moznostiKumulativnihoGrafu[$kumulativniHodnota];
+
 $osaX = $_GET["osa_x"] ?? "vzdalenost";
 $osaY = $_GET["osa_y"] ?? "rychlost";
 if (!is_string($osaX) || !isset($moznostiOs[$osaX])) {
@@ -478,6 +494,51 @@ foreach ($filtrovaneAktivity as $aktivita) {
     ];
 }
 
+$denniHodnotyKumulativnihoGrafu = [];
+$indexKumulativniHodnoty = $konfiguraceKumulativniHodnoty["sloupec"] !== null
+    ? array_search($konfiguraceKumulativniHodnoty["sloupec"], $hlavicka, true)
+    : false;
+
+foreach ($filtrovaneAktivity as $aktivita) {
+    $datum = DateTime::createFromFormat(
+        "j. n. Y H:i:s",
+        trim($aktivita[$indexData] ?? ""),
+        new DateTimeZone("UTC")
+    );
+    if ($datum === false || $datum->format("Y") !== $aktualniRok) {
+        continue;
+    }
+
+    $hodnota = $konfiguraceKumulativniHodnoty["typ"] === "pocet"
+        ? 1
+        : $ziskejHodnotuOsy(
+            $aktivita,
+            $indexKumulativniHodnoty,
+            $konfiguraceKumulativniHodnoty
+        );
+    if ($hodnota === null) {
+        continue;
+    }
+
+    $den = $datum->format("Y-m-d");
+    if (!isset($denniHodnotyKumulativnihoGrafu[$den])) {
+        $denniHodnotyKumulativnihoGrafu[$den] = 0;
+    }
+    $denniHodnotyKumulativnihoGrafu[$den] += $hodnota;
+}
+
+ksort($denniHodnotyKumulativnihoGrafu);
+$kumulativniBodyGrafu = [];
+$kumulativniSoucet = 0;
+foreach ($denniHodnotyKumulativnihoGrafu as $den => $denniHodnota) {
+    $kumulativniSoucet += $denniHodnota;
+    $datum = new DateTime($den, new DateTimeZone("UTC"));
+    $kumulativniBodyGrafu[] = [
+        "x" => $datum->getTimestamp() * 1000,
+        "y" => $kumulativniSoucet
+    ];
+}
+
 $indexRelativnihoUsili = array_search("Vnímané relativní úsilí", $hlavicka, true);
 $posledniDenRoku = new DateTime($aktualniRok . "-12-28", new DateTimeZone("UTC"));
 $pocetTydnu = (int)$posledniDenRoku->format("W");
@@ -517,16 +578,14 @@ if ($indexRelativnihoUsili !== false && $indexData !== false) {
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Document</title>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <style>
-
-    </style>
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
-    <h1>RunStats</h1>
+    <h1 id="HlavniNadpis">RunStats</h1>
 
     <header>
         <nav>
+            <a href="#Graf">Graf</a><a href="#TabulkaAktivit">Aktivity</a><a href="">Wrapped</a> <!-- Přidat část s wrapped /vlastní soubor v html -->
 
         </nav>
     </header>
@@ -639,11 +698,32 @@ if ($indexRelativnihoUsili !== false && $indexData !== false) {
         <?php endforeach; ?>
 
         <?php if (!empty($filtrovaneAktivity)):?>
-            <table border="1" cellpadding="5">
+            <table id="TabulkaAktivit">
                 <thead>
                     <tr>
                         <?php foreach ($indexySloupcu as $index): ?>
-                            <th><?= htmlspecialchars($hlavicka[$index]) ?></th>
+                            <th>
+                                <?php
+                                if($hlavicka[$index] === "Typ aktivity")
+                                    echo "Typ";
+                                elseif($hlavicka[$index] === "Průměrná rychlost")
+                                    echo "Rychlost";
+                                elseif($hlavicka[$index] === "Průměrná tepová frekvence")
+                                    echo "Průměrný tep";
+                                elseif($hlavicka[$index] === "Maximální tepová frekvence")
+                                    echo "Max. tep";
+                                elseif($hlavicka[$index] === "Vybavení na aktivitu")
+                                    echo "Boty";
+                                elseif($hlavicka[$index] === "Vnímaná námaha")
+                                    echo "Námaha";
+                                elseif($hlavicka[$index] === "Nastoupaná výška")
+                                    echo "Převýšrení";
+                                else
+                                    echo htmlspecialchars($hlavicka[$index], ENT_QUOTES, "UTF-8");
+
+                                ?>
+                                
+                            </th>
                         <?php endforeach; ?>
                     </tr>
                 </thead>
@@ -831,6 +911,31 @@ if ($indexRelativnihoUsili !== false && $indexData !== false) {
             </script>
             <div id="TydnovyGrafDiv">
                 <canvas id="TydnovyGraf"></canvas>
+            </div>
+        </section>
+            <h2>Kumulativní graf</h2>
+                <label for="kumulativni_hodnota">Hodnota osy Y:</label>
+                <select name="kumulativni_hodnota" id="kumulativni_hodnota" form="filtryForm">
+                    <?php foreach ($moznostiKumulativnihoGrafu as $klicHodnoty => $konfiguraceHodnoty): ?>
+                        <option
+                            value="<?= htmlspecialchars($klicHodnoty, ENT_QUOTES, "UTF-8") ?>"
+                            <?= $kumulativniHodnota === $klicHodnoty ? "selected" : "" ?>
+                        >
+                            <?= htmlspecialchars($konfiguraceHodnoty["popisek"], ENT_QUOTES, "UTF-8") ?>
+                        </option>
+                    <?php endforeach; ?>
+                </select>
+            <button type="submit" form="filtryForm" formaction="#KumulativniGrafSection">Vykreslit kumulativní graf</button>
+            
+        <section id="KumulativniGrafSection">
+<script>
+                window.kumulativniBodyGrafu = <?= json_encode($kumulativniBodyGrafu) ?>;
+                window.kumulativniPopisek = <?= json_encode("Kumulativní " . $konfiguraceKumulativniHodnoty["popisek"]) ?>;
+                window.kumulativniHodnotaPopisek = <?= json_encode($konfiguraceKumulativniHodnoty["popisek"]) ?>;
+                window.rokKumulativnihoGrafu = <?= json_encode((int)$aktualniRok) ?>;
+            </script>
+            <div id="KumulativniGrafDiv">
+                <canvas id="KumulativniGraf"></canvas>
             </div>
         </section>
 
