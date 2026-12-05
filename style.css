@@ -35,9 +35,10 @@ nav{
     margin-top: 0;
     text-align: center;
     background-color: var(--Dulezite);
-    height: 30px;
+    height: 44px;
     a{
         transition: 0.5s;
+        font-size: 22px;
         color: var(--Pozadi);
         text-decoration: none;
         text-shadow: 1px 1px 0 var(--DarkContrast);
@@ -45,7 +46,7 @@ nav{
     a:hover{
         margin-top: -3px;
         transition: 0.5s;
-        font-size: 24px;
+        font-size: 34px;
         text-shadow: 2px 2px 0 var(--DarkContrast);
     }
     border-bottom: 2px solid var(--Pozadi2);
@@ -63,6 +64,7 @@ nav{
     }
     h2,h3{
         color: var(--Nadpis);
+        margin-left: 10px;
     }
     
     p,label,td{
@@ -234,4 +236,11 @@ fieldset{
     pointer-events: auto;
     background: var(--Pozadi);
     cursor: pointer;
+}
+
+.VelkyDiv{
+    border-bottom: 2px solid var(--Pozadi2);
+    padding: 19px;
+    padding-left: 32px;
+    margin-left: -15px;
 }

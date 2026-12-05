@@ -586,12 +586,12 @@ if ($indexRelativnihoUsili !== false && $indexData !== false) {
     <header>
         <nav>
             <a href="#PocetAktivit">Graf</a><a href="#vzdalenost_do">Aktivity</a><a href="">Wrapped</a> <!-- Přidat část s wrapped /vlastní soubor v html -->
-
         </nav>
     </header>
        <main>
+        <!-- ===== Filtry ===== -->
         <h2>Načteno aktivit: <?= count($aktivity) ?></h2>
-        <div>
+        <div class="VelkyDiv">
             <form method="get" action="#FiltryDiv" id="filtryForm">
                 <label for="pocet">Počet aktivit k zobrazení:</label>
                 <input
@@ -605,7 +605,9 @@ if ($indexRelativnihoUsili !== false && $indexData !== false) {
                 <div id="FiltryDiv">
                     <h2>Filtry</h2>
                     <p>Dle typu</p>
-                    <?php foreach ($typyAktivit as $typ): ?>
+                    <fieldset>
+                        <legend>Typ aktivity</legend>
+                        <?php foreach ($typyAktivit as $typ): ?>
                         <label>
                             <input
                                 type="checkbox"
@@ -614,8 +616,9 @@ if ($indexRelativnihoUsili !== false && $indexData !== false) {
                                 <?= in_array($typ, $typyVybrane, true) ? "checked" : "" ?>
                             >
                             <?= htmlspecialchars($typ, ENT_QUOTES, "UTF-8") ?>
-                        </label><br>
+                        </label>
                     <?php endforeach; ?>
+                    </fieldset>   
 
                     <fieldset data-range-group data-format="date">
                         <legend>Datum aktivity</legend>
@@ -697,258 +700,268 @@ if ($indexRelativnihoUsili !== false && $indexData !== false) {
             <p role="alert"><?= htmlspecialchars($chyba, ENT_QUOTES, "UTF-8") ?></p>
         <?php endforeach; ?>
 
-        <?php if (!empty($filtrovaneAktivity)):?>
-            <table id="TabulkaAktivit">
-                <thead>
-                    <tr>
-                        <?php foreach ($indexySloupcu as $index): ?>
-                            <th>
-                                <?php
-                                if($hlavicka[$index] === "Typ aktivity")
-                                    echo "Typ";
-                                elseif($hlavicka[$index] === "Průměrná rychlost")
-                                    echo "Rychlost";
-                                elseif($hlavicka[$index] === "Průměrná tepová frekvence")
-                                    echo "Prům. tep";
-                                elseif($hlavicka[$index] === "Maximální tepová frekvence")
-                                    echo "Max. tep";
-                                elseif($hlavicka[$index] === "Vybavení na aktivitu")
-                                    echo "Boty";
-                                elseif($hlavicka[$index] === "Vnímaná námaha")
-                                    echo "Námaha";
-                                elseif($hlavicka[$index] === "Nastoupaná výška")
-                                    echo "Převýšrení";
-                                else
-                                    echo htmlspecialchars($hlavicka[$index], ENT_QUOTES, "UTF-8");
+        <!-- ===== Tabulka aktivit ===== -->
 
-                                ?>
-                                
-                            </th>
-                        <?php endforeach; ?>
-                    </tr>
-                </thead>
-                <tbody>
-                    <?php foreach ($zobrazeneAktivity as $radek): ?>
+        <div class="VelkyDiv">
+            <?php if (!empty($filtrovaneAktivity)):?>
+                <table id="TabulkaAktivit">
+                    <thead>
                         <tr>
                             <?php foreach ($indexySloupcu as $index): ?>
-                                <td>
+                                <th>
                                     <?php
-                                        $hodnota = $radek[$index] ?? "";
-
-                                        if ($hlavicka[$index] === "Datum aktivity") {
-                                            $datum = DateTime::createFromFormat("j. n. Y H:i:s", $hodnota);
-
-                                            if ($datum !== false) {
-                                                $hodnota = $datum->format("j. n. Y");
-                                            }
-                                        }
-
-                                        if ($hlavicka[$index] === "Aktivní čas"&& is_numeric($hodnota)) {
-                                            $puvodnicas = (int) round((float)$hodnota);
-
-                                                $hodiny = intdiv($puvodnicas, 3600);
-                                                $minuty = intdiv($puvodnicas % 3600, 60);
-                                                $sekundy = $puvodnicas % 60;
-
-                                                if ($hodiny > 0) {
-                                                    $hodnota = sprintf("%02d:%02d:%02d", $hodiny, $minuty, $sekundy);
-                                                } else {
-                                                    $hodnota = sprintf("%02d:%02d", $minuty, $sekundy);
-                                                }
-
-                                        }
-
-                                        if ($hlavicka[$index] === "Vzdálenost"){
-                                            $hodnota = str_replace(",", ".", $hodnota);;
-
-                                            $indexTypu = array_search("Typ aktivity", $hlavicka, true);
-                                            $typAktivity = $radek[$indexTypu] ?? "";
-
-                                            $jednotka = $typAktivity === "Plavání" ? "m" : "km";
-                                            $hodnota .= " " . $jednotka;
-                                        }
-
-                                        if ($hlavicka[$index] === "Maximální tepová frekvence"||$hlavicka[$index] === "Průměrná tepová frekvence"){
-                                            if($hodnota){
-                                                $prevedeny = (int) $hodnota;
-                                                $hodnota = (int) round($prevedeny);
-                                            }
-                                            
-                                        }
-
-                                        if ($hlavicka[$index] === "Průměrná rychlost"){
-                                            $indexTypu = array_search("Typ aktivity", $hlavicka, true);
-                                            $typAktivity = $radek[$indexTypu] ?? "";
-                                            $rychlost = str_replace(",", ".", $hodnota);
-
-                                            if ($typAktivity === "Běh" && is_numeric($rychlost) && (float)$rychlost > 0) {
-                                                $tempoMinNaKm = 16.66667 / (float)$rychlost;
-                                                $celkemSekund = (int) round($tempoMinNaKm * 60);
-
-                                                $minuty = intdiv($celkemSekund, 60);
-                                                $sekundy = $celkemSekund % 60;
-
-                                                $hodnota = sprintf("%d:%02d min/km", $minuty, $sekundy);
-                                            }
-
-                                            elseif ($typAktivity === "Plavání"){
-                                                $tempoMinNa100m = 1.66667 / (float)$rychlost;
-                                                $celkemSekund = (int) round($tempoMinNa100m * 60);
-
-                                                $minuty = intdiv($celkemSekund, 60);
-                                                $sekundy = $celkemSekund % 60;
-
-                                                $hodnota = sprintf("%d:%02d min/100m", $minuty, $sekundy);
-
-                                            }
-
-                                            else{
-                                                $rychlostKmH = round((float)$rychlost * 3.6, 2);
-                                                $hodnota = $rychlostKmH . " km/h";
-                                            }
-                                        }
-
-                                        if($hlavicka[$index] === "Nastoupaná výška"){
-                                            $nastVyska = round((float)$hodnota);
-                                            $hodnota = $nastVyska . " m";
-                                        }
-
-                                        echo htmlspecialchars($hodnota, ENT_QUOTES, "UTF-8");
+                                    if($hlavicka[$index] === "Typ aktivity")
+                                        echo "Typ";
+                                    elseif($hlavicka[$index] === "Průměrná rychlost")
+                                        echo "Rychlost";
+                                    elseif($hlavicka[$index] === "Průměrná tepová frekvence")
+                                        echo "Prům. tep";
+                                    elseif($hlavicka[$index] === "Maximální tepová frekvence")
+                                        echo "Max. tep";
+                                    elseif($hlavicka[$index] === "Vybavení na aktivitu")
+                                        echo "Boty";
+                                    elseif($hlavicka[$index] === "Vnímaná námaha")
+                                        echo "Námaha";
+                                    elseif($hlavicka[$index] === "Nastoupaná výška")
+                                        echo "Převýšení";
+                                    else
+                                        echo htmlspecialchars($hlavicka[$index], ENT_QUOTES, "UTF-8");
                                     ?>
-                                </td>
+                                    
+                                </th>
                             <?php endforeach; ?>
                         </tr>
-                    <?php endforeach; ?>
-                </tbody>
-            </table>
-            <p id="PocetAktivit">Zobrazeno <?= count($zobrazeneAktivity) ?> z <?= count($aktivity) ?>  aktivit.</p>
-        <?php else: ?>
-            <p id="PocetAktivit">Žádné aktivity neodpovídají filtrům, případně je soubor activities.csv prázdný.</p>
-        <?php endif; ?>
+                    </thead>
+                    <tbody>
+                        <?php foreach ($zobrazeneAktivity as $radek): ?>
+                            <tr>
+                                <?php foreach ($indexySloupcu as $index): ?>
+                                    <td>
+                                        <?php
+                                            $hodnota = $radek[$index] ?? "";
+
+                                            if ($hlavicka[$index] === "Datum aktivity") {
+                                                $datum = DateTime::createFromFormat("j. n. Y H:i:s", $hodnota);
+
+                                                if ($datum !== false) {
+                                                    $hodnota = $datum->format("j. n. Y");
+                                                }
+                                            }
+
+                                            if ($hlavicka[$index] === "Aktivní čas"&& is_numeric($hodnota)) {
+                                                $puvodnicas = (int) round((float)$hodnota);
+
+                                                    $hodiny = intdiv($puvodnicas, 3600);
+                                                    $minuty = intdiv($puvodnicas % 3600, 60);
+                                                    $sekundy = $puvodnicas % 60;
+
+                                                    if ($hodiny > 0) {
+                                                        $hodnota = sprintf("%02d:%02d:%02d", $hodiny, $minuty, $sekundy);
+                                                    } else {
+                                                        $hodnota = sprintf("%02d:%02d", $minuty, $sekundy);
+                                                    }
+
+                                            }
+
+                                            if ($hlavicka[$index] === "Vzdálenost"){
+                                                $hodnota = str_replace(",", ".", $hodnota);;
+
+                                                $indexTypu = array_search("Typ aktivity", $hlavicka, true);
+                                                $typAktivity = $radek[$indexTypu] ?? "";
+
+                                                $jednotka = $typAktivity === "Plavání" ? "m" : "km";
+                                                $hodnota .= " " . $jednotka;
+                                            }
+
+                                            if ($hlavicka[$index] === "Maximální tepová frekvence"||$hlavicka[$index] === "Průměrná tepová frekvence"){
+                                                if($hodnota){
+                                                    $prevedeny = (int) $hodnota;
+                                                    $hodnota = (int) round($prevedeny);
+                                                }
+                                                
+                                            }
+
+                                            if ($hlavicka[$index] === "Průměrná rychlost"){
+                                                $indexTypu = array_search("Typ aktivity", $hlavicka, true);
+                                                $typAktivity = $radek[$indexTypu] ?? "";
+                                                $rychlost = str_replace(",", ".", $hodnota);
+
+                                                if ($typAktivity === "Běh" && is_numeric($rychlost) && (float)$rychlost > 0) {
+                                                    $tempoMinNaKm = 16.66667 / (float)$rychlost;
+                                                    $celkemSekund = (int) round($tempoMinNaKm * 60);
+
+                                                    $minuty = intdiv($celkemSekund, 60);
+                                                    $sekundy = $celkemSekund % 60;
+
+                                                    $hodnota = sprintf("%d:%02d min/km", $minuty, $sekundy);
+                                                }
+
+                                                elseif ($typAktivity === "Plavání"){
+                                                    $tempoMinNa100m = 1.66667 / (float)$rychlost;
+                                                    $celkemSekund = (int) round($tempoMinNa100m * 60);
+
+                                                    $minuty = intdiv($celkemSekund, 60);
+                                                    $sekundy = $celkemSekund % 60;
+
+                                                    $hodnota = sprintf("%d:%02d min/100m", $minuty, $sekundy);
+
+                                                }
+
+                                                else{
+                                                    $rychlostKmH = round((float)$rychlost * 3.6, 2);
+                                                    $hodnota = $rychlostKmH . " km/h";
+                                                }
+                                            }
+
+                                            if($hlavicka[$index] === "Nastoupaná výška"){
+                                                $nastVyska = round((float)$hodnota);
+                                                $hodnota = $nastVyska . " m";
+                                            }
+
+                                            echo htmlspecialchars($hodnota, ENT_QUOTES, "UTF-8");
+                                        ?>
+                                    </td>
+                                <?php endforeach; ?>
+                            </tr>
+                        <?php endforeach; ?>
+                    </tbody>
+                </table>
+                <p id="PocetAktivit">Zobrazeno <?= count($zobrazeneAktivity) ?> z <?= count($aktivity) ?>  aktivit.</p>
+            <?php else: ?>
+                <p id="PocetAktivit">Žádné aktivity neodpovídají filtrům, případně je soubor activities.csv prázdný.</p>
+            <?php endif; ?>
+
+        </div>
+
 
             <!-- ===== GRAFY A STATISTIKY ===== -->
 
+
+        <div class="VelkyDiv">
         <section id="GrafySection">
-            <h2>Grafy</h2>
-            <h3><?php echo date("Y") ?></h3>
-            <div style="display: flex;">
-                <select name="vyber" id="vyber" form="filtryForm">
-                    <?php foreach ($moznostiGrafu as $nazevGrafu => $konfigurace): ?>
-                        <option
-                            value="<?= htmlspecialchars($nazevGrafu, ENT_QUOTES, "UTF-8") ?>"
-                            <?= $vybranyGraf === $nazevGrafu ? "selected" : "" ?>
-                        >
-                            <?= htmlspecialchars($nazevGrafu, ENT_QUOTES, "UTF-8") ?>
-                        </option>
-                    <?php endforeach; ?>
+                    <h2>Grafy</h2>
+                    <h3><?php echo date("Y") ?></h3>
+                    <div style="display: flex;">
+                        <select name="vyber" id="vyber" form="filtryForm">
+                            <?php foreach ($moznostiGrafu as $nazevGrafu => $konfigurace): ?>
+                                <option
+                                    value="<?= htmlspecialchars($nazevGrafu, ENT_QUOTES, "UTF-8") ?>"
+                                    <?= $vybranyGraf === $nazevGrafu ? "selected" : "" ?>
+                                >
+                                    <?= htmlspecialchars($nazevGrafu, ENT_QUOTES, "UTF-8") ?>
+                                </option>
+                            <?php endforeach; ?>
 
-                </select>
-                <label for="vyber">každý měsíc</label>
-                <button type="submit" form="filtryForm" formaction="#GrafySection">vytvořit graf</button>
-            </div>
-            <script>
-                window.hodnotyGrafu = <?= json_encode(array_values($hodnotyGrafu)) ?>;
-                window.nazevGrafu = <?= json_encode($konfiguraceGrafu["popisek"]) ?>;
-            </script>
-            
-            <div id="Grafdiv">
-                <canvas id="Graf">
+                        </select>
+                        <label for="vyber">každý měsíc</label>
+                        <button type="submit" form="filtryForm" formaction="#GrafySection">vytvořit graf</button>
+                    </div>
+                    <script>
+                        window.hodnotyGrafu = <?= json_encode(array_values($hodnotyGrafu)) ?>;
+                        window.nazevGrafu = <?= json_encode($konfiguraceGrafu["popisek"]) ?>;
+                    </script>
+                    
+                    <div id="Grafdiv">
+                        <canvas id="Graf">
 
-                </canvas>
+                        </canvas>
 
-            </div>
+                    </div>
 
-        </section>
+                </section>
 
-        <section id="BodovyGrafSection">
-            <h2>Bodový graf aktivit</h2>
-            <div style="display: flex;">
-                <label for="osa_x">Osa X:</label>
-                <select name="osa_x" id="osa_x" form="filtryForm">
-                    <?php foreach ($moznostiOs as $klicOsy => $konfiguraceOsy): ?>
-                        <option
-                            value="<?= htmlspecialchars($klicOsy, ENT_QUOTES, "UTF-8") ?>"
-                            <?= $osaX === $klicOsy ? "selected" : "" ?>
-                        >
-                            <?= htmlspecialchars($konfiguraceOsy["popisek"], ENT_QUOTES, "UTF-8") ?>
-                        </option>
-                    <?php endforeach; ?>
-                </select>
+                <section id="BodovyGrafSection">
+                    <h2>Bodový graf aktivit</h2>
+                    <div style="display: flex;">
+                        <label for="osa_x">Osa X:</label>
+                        <select name="osa_x" id="osa_x" form="filtryForm">
+                            <?php foreach ($moznostiOs as $klicOsy => $konfiguraceOsy): ?>
+                                <option
+                                    value="<?= htmlspecialchars($klicOsy, ENT_QUOTES, "UTF-8") ?>"
+                                    <?= $osaX === $klicOsy ? "selected" : "" ?>
+                                >
+                                    <?= htmlspecialchars($konfiguraceOsy["popisek"], ENT_QUOTES, "UTF-8") ?>
+                                </option>
+                            <?php endforeach; ?>
+                        </select>
 
-                <label for="osa_y">Osa Y:</label>
-                <select name="osa_y" id="osa_y" form="filtryForm">
-                    <?php foreach ($moznostiOs as $klicOsy => $konfiguraceOsy): ?>
-                        <option
-                            value="<?= htmlspecialchars($klicOsy, ENT_QUOTES, "UTF-8") ?>"
-                            <?= $osaY === $klicOsy ? "selected" : "" ?>
-                        >
-                            <?= htmlspecialchars($konfiguraceOsy["popisek"], ENT_QUOTES, "UTF-8") ?>
-                        </option>
-                    <?php endforeach; ?>
-                </select>
+                        <label for="osa_y">Osa Y:</label>
+                        <select name="osa_y" id="osa_y" form="filtryForm">
+                            <?php foreach ($moznostiOs as $klicOsy => $konfiguraceOsy): ?>
+                                <option
+                                    value="<?= htmlspecialchars($klicOsy, ENT_QUOTES, "UTF-8") ?>"
+                                    <?= $osaY === $klicOsy ? "selected" : "" ?>
+                                >
+                                    <?= htmlspecialchars($konfiguraceOsy["popisek"], ENT_QUOTES, "UTF-8") ?>
+                                </option>
+                            <?php endforeach; ?>
+                        </select>
 
-                <button type="submit" form="filtryForm" formaction="#BodovyGrafSection">Vytvořit bodový graf</button>
-            </div>
-            <script>
-                window.bodyGrafu = <?= json_encode($bodyGrafu, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
-                window.popisekOsyX = <?= json_encode($konfiguraceOsyX["popisek"]) ?>;
-                window.popisekOsyY = <?= json_encode($konfiguraceOsyY["popisek"]) ?>;
-                window.typOsyX = <?= json_encode($konfiguraceOsyX["typ"]) ?>;
-                window.typOsyY = <?= json_encode($konfiguraceOsyY["typ"]) ?>;
-            </script>
-            <div id="BodovyGrafDiv">
-                <canvas id="BodovyGraf"></canvas>
-            </div>
-        </section>
+                        <button type="submit" form="filtryForm" formaction="#BodovyGrafSection">Vytvořit bodový graf</button>
+                    </div>
+                    <script>
+                        window.bodyGrafu = <?= json_encode($bodyGrafu, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
+                        window.popisekOsyX = <?= json_encode($konfiguraceOsyX["popisek"]) ?>;
+                        window.popisekOsyY = <?= json_encode($konfiguraceOsyY["popisek"]) ?>;
+                        window.typOsyX = <?= json_encode($konfiguraceOsyX["typ"]) ?>;
+                        window.typOsyY = <?= json_encode($konfiguraceOsyY["typ"]) ?>;
+                    </script>
+                    <div id="BodovyGrafDiv">
+                        <canvas id="BodovyGraf"></canvas>
+                    </div>
+                </section>
 
-        <section id="TydnovyGrafSection">
-            <h2>Relativní úsilí po týdnech</h2>
-            <button type="submit" form="filtryForm" formaction="#TydnovyGrafSection">Zobrazit týdenní graf</button>
-            <script>
-                window.popiskyTydnu = <?= json_encode($popiskyTydnu) ?>;
-                window.relativniUsiliPoTydnech = <?= json_encode(array_values($relativniUsiliPoTydnech)) ?>;
-                window.rokRelativnihoUsili = <?= json_encode($aktualniRok) ?>;
-            </script>
-            <div id="TydnovyGrafDiv">
-                <canvas id="TydnovyGraf"></canvas>
-            </div>
-        </section>
-            <h2>Kumulativní graf</h2>
-                <label for="kumulativni_hodnota">Hodnota osy Y:</label>
-                <select name="kumulativni_hodnota" id="kumulativni_hodnota" form="filtryForm">
-                    <?php foreach ($moznostiKumulativnihoGrafu as $klicHodnoty => $konfiguraceHodnoty): ?>
-                        <option
-                            value="<?= htmlspecialchars($klicHodnoty, ENT_QUOTES, "UTF-8") ?>"
-                            <?= $kumulativniHodnota === $klicHodnoty ? "selected" : "" ?>
-                        >
-                            <?= htmlspecialchars($konfiguraceHodnoty["popisek"], ENT_QUOTES, "UTF-8") ?>
-                        </option>
-                    <?php endforeach; ?>
-                </select>
-            <button type="submit" form="filtryForm" formaction="#KumulativniGrafSection">Vykreslit kumulativní graf</button>
-            
-        <section id="KumulativniGrafSection">
-<script>
-                window.kumulativniBodyGrafu = <?= json_encode($kumulativniBodyGrafu) ?>;
-                window.kumulativniPopisek = <?= json_encode("Kumulativní " . $konfiguraceKumulativniHodnoty["popisek"]) ?>;
-                window.kumulativniHodnotaPopisek = <?= json_encode($konfiguraceKumulativniHodnoty["popisek"]) ?>;
-                window.rokKumulativnihoGrafu = <?= json_encode((int)$aktualniRok) ?>;
-            </script>
-            <div id="KumulativniGrafDiv">
-                <canvas id="KumulativniGraf"></canvas>
-            </div>
-        </section>
+                <section id="TydnovyGrafSection">
+                    <h2>Relativní úsilí po týdnech</h2>
+                    <button type="submit" form="filtryForm" formaction="#TydnovyGrafSection">Zobrazit týdenní graf</button>
+                    <script>
+                        window.popiskyTydnu = <?= json_encode($popiskyTydnu) ?>;
+                        window.relativniUsiliPoTydnech = <?= json_encode(array_values($relativniUsiliPoTydnech)) ?>;
+                        window.rokRelativnihoUsili = <?= json_encode($aktualniRok) ?>;
+                    </script>
+                    <div id="TydnovyGrafDiv">
+                        <canvas id="TydnovyGraf"></canvas>
+                    </div>
+                </section>
+                    <h2>Kumulativní graf</h2>
+                        <label for="kumulativni_hodnota">Hodnota osy Y:</label>
+                        <select name="kumulativni_hodnota" id="kumulativni_hodnota" form="filtryForm">
+                            <?php foreach ($moznostiKumulativnihoGrafu as $klicHodnoty => $konfiguraceHodnoty): ?>
+                                <option
+                                    value="<?= htmlspecialchars($klicHodnoty, ENT_QUOTES, "UTF-8") ?>"
+                                    <?= $kumulativniHodnota === $klicHodnoty ? "selected" : "" ?>
+                                >
+                                    <?= htmlspecialchars($konfiguraceHodnoty["popisek"], ENT_QUOTES, "UTF-8") ?>
+                                </option>
+                            <?php endforeach; ?>
+                        </select>
+                    <button type="submit" form="filtryForm" formaction="#KumulativniGrafSection">Vykreslit kumulativní graf</button>
+                    
+                <section id="KumulativniGrafSection">
+        <script>
+                        window.kumulativniBodyGrafu = <?= json_encode($kumulativniBodyGrafu) ?>;
+                        window.kumulativniPopisek = <?= json_encode("Kumulativní " . $konfiguraceKumulativniHodnoty["popisek"]) ?>;
+                        window.kumulativniHodnotaPopisek = <?= json_encode($konfiguraceKumulativniHodnoty["popisek"]) ?>;
+                        window.rokKumulativnihoGrafu = <?= json_encode((int)$aktualniRok) ?>;
+                    </script>
+                    <div id="KumulativniGrafDiv">
+                        <canvas id="KumulativniGraf"></canvas>
+                    </div>
+                </section>
+        </div>
+        
+        <!-- ===== Wrapped ===== -->
+        <div class="VelkyDiv">
+            <section id="WrappedPreviewSection">
+                <h2>Runstats wrapped </h2>
+                <p class="Podnadpis">Váš rok sportu zabalený - statistiky grafy a více</p>
+                <div id="Preview">
+                    <!-- dodělat náhled po zamlžení wrapped.html -->
 
-        <section id="WrappedPreviewSection">
-            <h2>Runstats wrapped </h2>
-            <p class="Podnadpis">Váš rok sportu zabalený - statistiky grafy a více</p>
-            <div id="Preview">
-                <!-- dodělat náhled po zamlžení wrapped.html -->
+                </div>
 
-            </div>
-
-        </section>
-
+            </section>
+        </div>
     </main>
     <footer>
 
