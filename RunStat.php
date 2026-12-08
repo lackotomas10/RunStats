@@ -585,7 +585,7 @@ if ($indexRelativnihoUsili !== false && $indexData !== false) {
 
     <header>
         <nav>
-            <a href="#PocetAktivit">Graf</a><a href="#vzdalenost_do">Aktivity</a><a href="">Wrapped</a> <!-- Přidat část s wrapped /vlastní soubor v html -->
+            <a href="#PocetAktivit">Graf</a><a href="#vzdalenost_do">Aktivity</a><a href="Wrapped.php">Wrapped</a> <!-- Přidat část s wrapped /vlastní soubor v html -->
         </nav>
     </header>
        <main>
