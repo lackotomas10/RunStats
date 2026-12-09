@@ -1,5 +1,108 @@
 <?php
 
+$soubor = "activities.csv";
+$aktivity = [];
+$hlavicka = [];
+$slidy = ["Počet minut","Boty","Typy aktivit","Velké úspěchy","Nejlepší měsíc","Zajímavosti"];
+$chybaNacteni = null;
+
+if (!is_file($soubor)) {
+    $chybaNacteni = "Soubor activities.csv nebyl nalezen.";
+} else {
+    $handle = fopen($soubor, "r");
+    if ($handle === false) {
+        $chybaNacteni = "Soubor $soubor se nepodařilo otevřít.";
+    } else {
+        $hlavicka = fgetcsv($handle, 0, ",");
+        if ($hlavicka === false) {
+            $chybaNacteni = "Soubor activities.csv je prázdný nebo nemá platnou hlavičku.";
+        } else {
+            while (($radek = fgetcsv($handle, 0, ",")) !== false) {
+                $aktivity[] = $radek;
+            }
+        }
+        fclose($handle);
+    }
+}
+
+$indexy = [];
+if ($chybaNacteni === null) {
+    $pozadovaneSloupce = [
+        "datum" => "Datum aktivity",
+        "typ" => "Typ aktivity",
+        "cas" => "Aktivní čas",
+        "vzdalenost" => "Vzdálenost",
+        "prevyseni" => "Nastoupaná výška"
+    ];
+
+    foreach ($pozadovaneSloupce as $klic => $nazev) {
+        $index = array_search($nazev, $hlavicka, true);
+        if ($index === false) {
+            $chybaNacteni = "V hlavičce CSV chybí sloupec: " . $nazev . ".";
+            break;
+        }
+        $indexy[$klic] = $index;
+    }
+}
+
+if ($chybaNacteni === null) {
+    foreach ($aktivity as $radek) {
+        $datum = DateTime::createFromFormat(
+            "!j. n. Y H:i:s",
+            trim($radek[$indexy["datum"]] ?? "")
+        );
+        if ($datum === false) {
+            $pocetNeplatnychDat++;
+            continue;
+        }
+
+        $rok = $datum->format("Y");
+        if (!isset($souhrnyPodleRoku[$rok])) {
+            $souhrnyPodleRoku[$rok] = [
+                "aktivity" => 0,
+                "cas" => 0,
+                "vzdalenost" => 0,
+                "prevyseni" => 0
+            ];
+        }
+
+        $souhrnyPodleRoku[$rok]["aktivity"]++;
+        $typ = trim($radek[$indexy["typ"]] ?? "");
+
+        $cas = str_replace(",", ".", trim($radek[$indexy["cas"]] ?? ""));
+        if (is_numeric($cas) && (float)$cas >= 0) {
+            $souhrnyPodleRoku[$rok]["cas"] += (float)$cas;
+        }
+
+        $vzdalenost = str_replace(",", ".", trim($radek[$indexy["vzdalenost"]] ?? ""));
+        if (is_numeric($vzdalenost) && (float)$vzdalenost >= 0) {
+            $vzdalenost = (float)$vzdalenost;
+            if ($typ === "Plavání") {
+                $vzdalenost /= 1000;
+            }
+            $souhrnyPodleRoku[$rok]["vzdalenost"] += $vzdalenost;
+        }
+
+        $prevyseni = str_replace(",", ".", trim($radek[$indexy["prevyseni"]] ?? ""));
+        if (is_numeric($prevyseni) && (float)$prevyseni >= 0) {
+            $souhrnyPodleRoku[$rok]["prevyseni"] += (float)$prevyseni;
+        }
+    }
+}
+
+$roky = array_keys($souhrnyPodleRoku);
+rsort($roky, SORT_NUMERIC);
+$rok = $roky[0] ?? null;
+$chybaRoku = null;
+
+
+$souhrn = $rok !== null ? $souhrnyPodleRoku[$rok] : null;
+$celkemMinut = $souhrn !== null ? (int)floor($souhrn["cas"] / 60) : 0;
+$celkemHodin = intdiv($celkemMinut, 60);
+$zbyvajiciMinuty = $celkemMinut % 60;
+$celkemDni = intdiv($celkemMinut, 60 * 24);
+$zbyvajiciHodiny = intdiv($celkemMinut % (60 * 24), 60);
+
 ?>
 <!DOCTYPE html>
 <html lang="cs">
@@ -11,6 +114,16 @@
 </head>
 <body>
     <main>
+        <h1 id="HlavniNadpis">RunStats Wrapped</h1>
+            <section class="Slide" aria-labelledby="CelkovySouhrn">
+                <h2 id="rocni-souhrn">Rok <?= htmlspecialchars($rok, ENT_QUOTES, "UTF-8") ?> v číslech</h2>
+                <p>Počet aktivit: <strong><?= number_format($souhrn["aktivity"], 0, ",", " ") ?></strong></p>
+                <p>Aktivní čas: <strong><?= number_format($celkemHodin, 0, ",", " ") ?> h <?= $zbyvajiciMinuty ?> min</strong></p>
+                <p>To je <strong><?= $celkemDni ?> dní a <?= $zbyvajiciHodiny ?> hodin</strong>.</p>
+                <p>Vzdálenost: <strong><?= number_format($souhrn["vzdalenost"], 1, ",", " ") ?> km</strong></p>
+                <p>Nastoupaná výška: <strong><?= number_format($souhrn["prevyseni"], 0, ",", " ") ?> m</strong></p>
+            </section>
+
         <!-- 
             slidy s různými statistikymi žebříčky atd.
             Různé slidy:
@@ -43,7 +156,7 @@
                     počet aktivit
                     různé typy aktivit
 
-                Jiné trendy/ Zajímavost
+                Jiné trendy/ Zajímavosti
                     Váš půměrný týden
                     Hodiny v dnu
                     Den v týdnu
@@ -53,11 +166,7 @@
                 Tlačítka hádání výsledků
                 Náčrty grafů
             Barevný design
-            
-
-                
-                    
-
+            Hlášky dle výsledků
     
         -->
     </main>
