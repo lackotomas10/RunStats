@@ -1,5 +1,6 @@
 <?php
 
+$placeholder = "nedostupné";
 $soubor = "activities.csv";
 $aktivity = [];
 $hlavicka = [];
@@ -114,19 +115,48 @@ $zbyvajiciHodiny = intdiv($celkemMinut % (60 * 24), 60);
 </head>
 <body>
     <main>
-        <h1 id="HlavniNadpis">RunStats Wrapped</h1>
-            <section class="Slide" aria-labelledby="CelkovySouhrn">
-                <h2 id="rocni-souhrn">Rok <?= htmlspecialchars($rok, ENT_QUOTES, "UTF-8") ?> v číslech</h2>
-                <p>Počet aktivit: <strong><?= number_format($souhrn["aktivity"], 0, ",", " ") ?></strong></p>
-                <p>Aktivní čas: <strong><?= number_format($celkemHodin, 0, ",", " ") ?> h <?= $zbyvajiciMinuty ?> min</strong></p>
-                <p>To je <strong><?= $celkemDni ?> dní a <?= $zbyvajiciHodiny ?> hodin</strong>.</p>
-                <p>Vzdálenost: <strong><?= number_format($souhrn["vzdalenost"], 1, ",", " ") ?> km</strong></p>
-                <p>Nastoupaná výška: <strong><?= number_format($souhrn["prevyseni"], 0, ",", " ") ?> m</strong></p>
-            </section>
+        <div class="WrappedSlideDiv" id="WSDUvod">
+            <h2>Váš rok <?= htmlspecialchars($rok, ENT_QUOTES, "UTF-8") ?> ve sportu</h2>
+            <p>Bylo toho hodně, pojdmě si to celé zopakovat</p>
+
+        </div>
+        <div class="WrappedSlideDiv" id="WSDCas">
+            <h2>Máte za sebou <?= number_format($celkemHodin, 0, ",", " ") ?> h <?= $zbyvajiciMinuty ?> min</h2>
+            <p>To je <strong><?= $celkemDni ?> dní a <?= $zbyvajiciHodiny ?> hodin</strong>.</p>
+            <!-- Přidat animace, přidat hlášky -->
+        </div>
+        <div class="WrappedSlideDiv" id="WSDBoty">
+            <h2>Používali jste <?= $placeholder ?> bot</h2>
+            <button>Pojdme se na ně podívat</button>
+            <div>
+                <!-- Dodělat -->
+            </div>
+
+        </div>
+        <div class="WrappedSlideDiv" id="WSDSouhrn">
+            <h2 id="rocni-souhrn">Rok <?= htmlspecialchars($rok, ENT_QUOTES, "UTF-8") ?> v číslech</h2>
+            <p>Počet aktivit: <strong><?= number_format($souhrn["aktivity"], 0, ",", " ") ?></strong></p>
+            <p>Aktivní čas: <strong><?= number_format($celkemHodin, 0, ",", " ") ?> h <?= $zbyvajiciMinuty ?> min</strong></p>
+            <p>To je <strong><?= $celkemDni ?> dní a <?= $zbyvajiciHodiny ?> hodin</strong>.</p>
+            <p>Vzdálenost: <strong><?= number_format($souhrn["vzdalenost"], 1, ",", " ") ?> km</strong></p>
+            <p>Nastoupaná výška: <strong><?= number_format($souhrn["prevyseni"], 0, ",", " ") ?> m</strong></p>
+        </div>
+            
 
         <!-- 
+        Šablona:
+        <div class="WrappedSlideDiv" id="WSDBoty">
+            <h2></h2>
+            <p></p>
+
+        </div>
+
+
             slidy s různými statistikymi žebříčky atd.
             Různé slidy:
+                Úvod
+                První aktivita
+
                 Počet minut
                     minuty za rok
                     a kolik to je dní/hod
