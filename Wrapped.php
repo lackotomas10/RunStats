@@ -133,6 +133,37 @@ $zbyvajiciHodiny = intdiv($celkemMinut % (60 * 24), 60);
             </div>
 
         </div>
+        <div class="WrappedSlideDiv" id="WSDTypy">
+            <h2>Máte za sebou <?= $placeholder ?> typů aktivit</h2>
+            <button>Můžeme si to rozebrat</button>
+            <div>
+                <!-- Dodělat -->
+            </div>
+
+        </div>
+        <div class="WrappedSlideDiv" id="WSDÚspěchy">
+            <h2>Vaše největší úspěchy.</h2>
+            <div>
+                <label for="">Typněte si vaší nejdelší řadu:</label> <input min="0" type="number">
+                <!-- Dodělat -->
+            </div>
+
+        </div>
+        <div class="WrappedSlideDiv" id="WSDTypy">
+            <h2>Váš nejlepší měsíc byl <?= $placeholder ?>.</h2>
+            <button>Chci vidět žebříček</button>
+            <div>
+                <!-- Dodělat -->
+            </div>
+
+        </div>
+        <div class="WrappedSlideDiv" id="WSDExtra">
+            <h2>Naše další poznatky:</h2>
+            <div>
+                <!-- Dodělat -->
+            </div>
+
+        </div>
         <div class="WrappedSlideDiv" id="WSDSouhrn">
             <h2 id="rocni-souhrn">Rok <?= htmlspecialchars($rok, ENT_QUOTES, "UTF-8") ?> v číslech</h2>
             <p>Počet aktivit: <strong><?= number_format($souhrn["aktivity"], 0, ",", " ") ?></strong></p>
@@ -178,7 +209,6 @@ $zbyvajiciHodiny = intdiv($celkemMinut % (60 * 24), 60);
                     Nejdelší běh
                     Nejdelší aktivita
                     Nejdelší řada týdnů
-                    Průměr námahy
                     Nejrychlejší aktivita (max rychlost)
 
                 Nejlepší měsíc
