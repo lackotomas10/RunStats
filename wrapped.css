@@ -1,0 +1,61 @@
+html{
+    scroll-behavior: smooth;
+    scrollbar-width: none;
+    margin: 0;
+    padding: 0;
+    width: 100%;
+}
+
+:root {
+  --Pozadi: rgb(1, 0, 8);
+  --Dulezite: rgb(252 82 0);
+  --NormalText: rgb(243, 242, 241);
+  --Nadpis: rgb(214, 92, 51);
+  --Pozadi2: rgb(3, 2, 34);
+  --Pozadi3: rgb(130, 19, 235);
+  --Contrast: rgb(255, 251, 9);
+  --Contrast2: rgb(241, 207, 10);
+
+}
+
+body{
+    background-image: linear-gradient(var(--Pozadi), var(--Pozadi3) );
+    display: flex;
+    justify-content: center;
+}
+
+.WrappedSlideDiv {
+    align-self: center;
+    display: flex;
+    flex-direction: column; 
+    justify-content: center; 
+    align-items: center; 
+    text-align: center;
+    width: 95vw;
+    height: 95vh;
+    background-color: var(--Pozadi2);
+    border: 4px solid var(--Contrast);
+    border-radius: 33px;
+    margin: 5vh;
+    margin-left: 5vw;
+}
+
+*{
+    font-family: "Boathouse", sans-serif;;
+    color: var(--NormalText);
+    body{
+        margin: 0;
+        padding: 0;
+        width: 100%;
+        background-color: var(--Pozadi);
+    }
+    
+    p,label,td{
+        color: var(--NormalText);
+    }
+
+    h1,h2,h3,button,a,th,input{
+        color: var(--Dulezite);
+    }
+    
+}
