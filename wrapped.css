@@ -12,7 +12,7 @@ html{
   --Nadpis: rgb(214, 92, 51);
   --Pozadi2: rgb(3, 2, 34);
   --Pozadi3: rgb(130, 19, 235);
-  --Contrast: rgb(255, 251, 9);
+  --Contrast: rgb(223, 176, 250);
   --Contrast2: rgb(241, 207, 10);
 
 }
@@ -54,7 +54,7 @@ main::-webkit-scrollbar {
     width: 95vw;
     min-height: 95vh;
     box-sizing: border-box;
-    background-color: var(--Pozadi2);
+    background-image: linear-gradient(var(--Pozadi), var(--Pozadi2) );
     border: 4px solid var(--Contrast);
     border-radius: 33px;
     margin: 2.5vh auto;
@@ -74,4 +74,16 @@ p, label, td {
 
 h1, h2, h3, button, a, th, input {
     color: var(--Dulezite);
+}
+
+input,button,select,input[type="number"]{
+    transition: 0.5s;
+    background-color: var(--Pozadi2);
+    border-radius: 19px;
+    border: 2px solid var(--Contrast2);
+    outline: none;
+    margin: 2px;
+    padding: 11px;
+    
+
 }

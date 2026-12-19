@@ -33,7 +33,10 @@ if ($chybaNacteni === null) {
         "typ" => "Typ aktivity",
         "cas" => "Aktivní čas",
         "vzdalenost" => "Vzdálenost",
-        "prevyseni" => "Nastoupaná výška"
+        "prevyseni" => "Nastoupaná výška",
+        "vybaveni" => "Vybavení na aktivitu",
+        "nazev" => "Název aktivity",
+        "maxRychlost" => "Maximální rychlost"
     ];
 
     foreach ($pozadovaneSloupce as $klic => $nazev) {
@@ -104,6 +107,154 @@ $zbyvajiciMinuty = $celkemMinut % 60;
 $celkemDni = intdiv($celkemMinut, 60 * 24);
 $zbyvajiciHodiny = intdiv($celkemMinut % (60 * 24), 60);
 
+$nazvyMesicu = [
+    1 => "leden", "únor", "březen", "duben", "květen", "červen",
+    "červenec", "srpen", "září", "říjen", "listopad", "prosinec"
+];
+$mesice = [];
+for ($mesic = 1; $mesic <= 12; $mesic++) {
+    $mesice[$mesic] = [
+        "nazev" => $nazvyMesicu[$mesic],
+        "aktivity" => 0,
+        "vzdalenost" => 0,
+        "typy" => []
+    ];
+}
+$boty = [];
+$typyAktivit = [];
+$tydnyAktivit = [];
+$hodinyDne = array_fill(0, 24, 0);
+$dnyTydne = array_fill(1, 7, 0);
+$pocetAktivitRoku = 0;
+$uspechy = [
+    "nejdelsiBeh" => null,
+    "nejdelsiAktivita" => null,
+    "nejrychlejsiAktivita" => null
+];
+$celkovaVzdalenost = 0;
+$celkovyCas = 0;
+
+if ($rok !== null && $chybaNacteni === null) {
+    foreach ($aktivity as $radek) {
+        $datum = DateTime::createFromFormat(
+            "!j. n. Y H:i:s",
+            trim($radek[$indexy["datum"]] ?? "")
+        );
+        if ($datum === false || (int)$datum->format("Y") !== (int)$rok) {
+            continue;
+        }
+
+        $pocetAktivitRoku++;
+        $typ = trim($radek[$indexy["typ"]] ?? "");
+        $cas = str_replace(",", ".", trim($radek[$indexy["cas"]] ?? ""));
+        $vzdalenost = str_replace(",", ".", trim($radek[$indexy["vzdalenost"]] ?? ""));
+        $rychlost = str_replace(",", ".", trim($radek[$indexy["maxRychlost"]] ?? ""));
+        $cas = is_numeric($cas) && (float)$cas >= 0 ? (float)$cas : 0;
+        $vzdalenost = is_numeric($vzdalenost) && (float)$vzdalenost >= 0
+            ? (float)$vzdalenost
+            : 0;
+        $rychlost = is_numeric($rychlost) && (float)$rychlost >= 0
+            ? (float)$rychlost * 3.6
+            : null;
+        if ($typ === "Plavání") {
+            $vzdalenost /= 1000;
+        }
+
+        $mesic = (int)$datum->format("n");
+        $mesice[$mesic]["aktivity"]++;
+        $mesice[$mesic]["vzdalenost"] += $vzdalenost;
+        $mesice[$mesic]["typy"][$typ] = ($mesice[$mesic]["typy"][$typ] ?? 0) + 1;
+        $celkovaVzdalenost += $vzdalenost;
+        $celkovyCas += $cas;
+
+        if (!isset($typyAktivit[$typ])) {
+            $typyAktivit[$typ] = ["aktivity" => 0, "cas" => 0, "vzdalenost" => 0, "mesice" => []];
+        }
+        $typyAktivit[$typ]["aktivity"]++;
+        $typyAktivit[$typ]["cas"] += $cas;
+        $typyAktivit[$typ]["vzdalenost"] += $vzdalenost;
+        $typyAktivit[$typ]["mesice"][$mesic] = ($typyAktivit[$typ]["mesice"][$mesic] ?? 0) + $vzdalenost;
+
+        if ($typ === "Běh") {
+            $vybaveni = trim($radek[$indexy["vybaveni"]] ?? "");
+            if ($vybaveni !== "") {
+                if (!isset($boty[$vybaveni])) {
+                    $boty[$vybaveni] = ["vzdalenost" => 0, "cas" => 0, "mesice" => []];
+                }
+                $boty[$vybaveni]["vzdalenost"] += $vzdalenost;
+                $boty[$vybaveni]["cas"] += $cas;
+                $boty[$vybaveni]["mesice"][$mesic] =
+                    ($boty[$vybaveni]["mesice"][$mesic] ?? 0) + $vzdalenost;
+            }
+            if ($uspechy["nejdelsiBeh"] === null || $vzdalenost > $uspechy["nejdelsiBeh"]["vzdalenost"]) {
+                $uspechy["nejdelsiBeh"] = [
+                    "nazev" => trim($radek[$indexy["nazev"]] ?? ""),
+                    "datum" => $datum,
+                    "vzdalenost" => $vzdalenost
+                ];
+            }
+        }
+
+        $aktivita = [
+            "nazev" => trim($radek[$indexy["nazev"]] ?? ""),
+            "typ" => $typ,
+            "datum" => $datum,
+            "cas" => $cas,
+            "vzdalenost" => $vzdalenost
+        ];
+        if ($uspechy["nejdelsiAktivita"] === null || $cas > $uspechy["nejdelsiAktivita"]["cas"]) {
+            $uspechy["nejdelsiAktivita"] = $aktivita;
+        }
+        if ($rychlost !== null && (
+            $uspechy["nejrychlejsiAktivita"] === null
+            || $rychlost > $uspechy["nejrychlejsiAktivita"]["rychlost"]
+        )) {
+            $aktivita["rychlost"] = $rychlost;
+            $uspechy["nejrychlejsiAktivita"] = $aktivita;
+        }
+
+        $tyden = (clone $datum)->modify("monday this week")->format("Y-m-d");
+        $tydnyAktivit[$tyden] = true;
+        $hodinyDne[(int)$datum->format("G")]++;
+        $dnyTydne[(int)$datum->format("N")]++;
+    }
+}
+
+uasort($boty, function ($a, $b) {
+    return $b["vzdalenost"] <=> $a["vzdalenost"];
+});
+$tydnyAktivit = array_keys($tydnyAktivit);
+sort($tydnyAktivit);
+$nejdelsiRadaTydnu = 0;
+$radaTydnu = 0;
+$predchoziTyden = null;
+foreach ($tydnyAktivit as $tyden) {
+    $aktualniTyden = DateTime::createFromFormat("!Y-m-d", $tyden);
+    $radaTydnu = $predchoziTyden !== null
+        && $predchoziTyden->modify("+7 days")->format("Y-m-d") === $tyden
+        ? $radaTydnu + 1
+        : 1;
+    $nejdelsiRadaTydnu = max($nejdelsiRadaTydnu, $radaTydnu);
+    $predchoziTyden = $aktualniTyden;
+}
+$mesicNejlepsi = null;
+foreach ($mesice as $mesic => $udaje) {
+    if ($udaje["vzdalenost"] > 0 && (
+        $mesicNejlepsi === null
+        || $udaje["vzdalenost"] > $mesice[$mesicNejlepsi]["vzdalenost"]
+    )) {
+        $mesicNejlepsi = $mesic;
+    }
+}
+$prumernaAktivita = [
+    "cas" => $pocetAktivitRoku > 0 ? $celkovyCas / $pocetAktivitRoku : 0,
+    "vzdalenost" => $pocetAktivitRoku > 0 ? $celkovaVzdalenost / $pocetAktivitRoku : 0
+];
+$prumernaAktivitaZaTyden = [
+    "cas" => count($tydnyAktivit) > 0 ? $celkovyCas / count($tydnyAktivit) : 0,
+    "vzdalenost" => count($tydnyAktivit) > 0 ? $celkovaVzdalenost / count($tydnyAktivit) : 0
+];
+
 ?>
 <!DOCTYPE html>
 <html lang="cs">
@@ -126,10 +277,27 @@ $zbyvajiciHodiny = intdiv($celkemMinut % (60 * 24), 60);
             <!-- Přidat animace, přidat hlášky -->
         </div>
         <div class="WrappedSlideDiv" id="WSDBoty">
-            <h2>Používali jste <?= $placeholder ?> bot</h2>
-            <button>Pojdme se na ně podívat</button>
-            <div>
-                <!-- Dodělat -->
+            <h2>Používali jste <?= count($boty) ?> 
+                <?php
+                if(count($boty) < 5){
+                    echo "boty";
+                }
+                else{
+                    echo "bot";
+                }
+
+                ?>
+            </h2>
+            <button>Pojdme se na ně podívat</button><br>
+            <div id="VysledekBoty">
+                <?php
+                    foreach ($boty as $nazevBoty => $bota) {
+                        echo htmlspecialchars($nazevBoty, ENT_QUOTES, "UTF-8")
+                            . " - "
+                            . number_format($bota["vzdalenost"], 1, ",", " ")
+                            . " km <br>";
+                    }
+                ?>
             </div>
 
         </div>
