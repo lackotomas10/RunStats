@@ -1,9 +1,8 @@
 html{
-    scroll-behavior: smooth;
-    scrollbar-width: none;
     margin: 0;
     padding: 0;
     width: 100%;
+    height: 100%;
 }
 
 :root {
@@ -18,44 +17,61 @@ html{
 
 }
 
-body{
+body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
     background-image: linear-gradient(var(--Pozadi), var(--Pozadi3) );
+    background-attachment: fixed;
+}
+
+main {
+    width: 100%;
+    height: 100vh;
+    height: 100dvh;
+    overflow-y: auto;
+    scroll-snap-type: y mandatory;
+    scroll-behavior: smooth;
+    scrollbar-width: none;
     display: flex;
-    justify-content: center;
+    flex-direction: column;
+    align-items: center;
+}
+
+main::-webkit-scrollbar {
+    display: none;
 }
 
 .WrappedSlideDiv {
-    align-self: center;
+    flex-shrink: 0;
     display: flex;
     flex-direction: column; 
     justify-content: center; 
     align-items: center; 
     text-align: center;
     width: 95vw;
-    height: 95vh;
+    min-height: 95vh;
+    box-sizing: border-box;
     background-color: var(--Pozadi2);
     border: 4px solid var(--Contrast);
     border-radius: 33px;
-    margin: 5vh;
-    margin-left: 5vw;
+    margin: 2.5vh auto;
+    margin-block: 2.5dvh;
+    scroll-snap-align: center;
+    scroll-snap-stop: always;
 }
 
-*{
-    font-family: "Boathouse", sans-serif;;
+* {
+    font-family: "Boathouse", sans-serif;
     color: var(--NormalText);
-    body{
-        margin: 0;
-        padding: 0;
-        width: 100%;
-        background-color: var(--Pozadi);
-    }
-    
-    p,label,td{
-        color: var(--NormalText);
-    }
+}
 
-    h1,h2,h3,button,a,th,input{
-        color: var(--Dulezite);
-    }
-    
+p, label, td {
+    color: var(--NormalText);
+}
+
+h1, h2, h3, button, a, th, input {
+    color: var(--Dulezite);
 }
