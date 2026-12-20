@@ -163,17 +163,21 @@ if ($rok !== null && $chybaNacteni === null) {
         $mesic = (int)$datum->format("n");
         $mesice[$mesic]["aktivity"]++;
         $mesice[$mesic]["vzdalenost"] += $vzdalenost;
-        $mesice[$mesic]["typy"][$typ] = ($mesice[$mesic]["typy"][$typ] ?? 0) + 1;
+        if ($typ !== "") {
+            $mesice[$mesic]["typy"][$typ] = ($mesice[$mesic]["typy"][$typ] ?? 0) + 1;
+        }
         $celkovaVzdalenost += $vzdalenost;
         $celkovyCas += $cas;
 
-        if (!isset($typyAktivit[$typ])) {
-            $typyAktivit[$typ] = ["aktivity" => 0, "cas" => 0, "vzdalenost" => 0, "mesice" => []];
+        if ($typ !== "") {
+            if (!isset($typyAktivit[$typ])) {
+                $typyAktivit[$typ] = ["aktivity" => 0, "cas" => 0, "vzdalenost" => 0, "mesice" => []];
+            }
+            $typyAktivit[$typ]["aktivity"]++;
+            $typyAktivit[$typ]["cas"] += $cas;
+            $typyAktivit[$typ]["vzdalenost"] += $vzdalenost;
+            $typyAktivit[$typ]["mesice"][$mesic] = ($typyAktivit[$typ]["mesice"][$mesic] ?? 0) + $vzdalenost;
         }
-        $typyAktivit[$typ]["aktivity"]++;
-        $typyAktivit[$typ]["cas"] += $cas;
-        $typyAktivit[$typ]["vzdalenost"] += $vzdalenost;
-        $typyAktivit[$typ]["mesice"][$mesic] = ($typyAktivit[$typ]["mesice"][$mesic] ?? 0) + $vzdalenost;
 
         if ($typ === "Běh") {
             $vybaveni = trim($radek[$indexy["vybaveni"]] ?? "");
@@ -291,21 +295,45 @@ $prumernaAktivitaZaTyden = [
             <button>Pojdme se na ně podívat</button><br>
             <div id="VysledekBoty">
                 <?php
+                $x = 1;
                     foreach ($boty as $nazevBoty => $bota) {
-                        echo htmlspecialchars($nazevBoty, ENT_QUOTES, "UTF-8")
+                        echo $x. ". "
+                            . htmlspecialchars($nazevBoty, ENT_QUOTES, "UTF-8")
                             . " - "
                             . number_format($bota["vzdalenost"], 1, ",", " ")
                             . " km <br>";
+                        $x++;
+                    
                     }
                 ?>
             </div>
 
         </div>
         <div class="WrappedSlideDiv" id="WSDTypy">
-            <h2>Máte za sebou <?= $placeholder ?> typů aktivit</h2>
-            <button>Můžeme si to rozebrat</button>
-            <div>
-                <!-- Dodělat -->
+            <h2>Máte za sebou <?= count($typyAktivit) ?> typů aktivit</h2>
+            
+            <div id="VysledkyTypy">
+                <p>
+                    <?php
+                        $nazvyTypu = array_keys($typyAktivit);
+
+                        if (!empty($nazvyTypu)) {
+                            $seznam = htmlspecialchars(implode(", ", $nazvyTypu), ENT_QUOTES, "UTF-8");
+                            echo "Tyto typy byly: " . $seznam;
+                        } else {
+                            echo "Žádné typy nebyly nalezeny.";
+                        }
+                    ?>
+                </p>
+                <button>Můžeme si to rozebrat</button>
+            </div>
+            <div id="GrafyTypy">
+                <h2>Graf vašich 
+                    <select name="" id=""><?php $placeholder ?></select>
+                    <option value=""><?php $placeholder ?></option>
+                    dle typu aktivity.
+                </h2>
+
             </div>
 
         </div>
