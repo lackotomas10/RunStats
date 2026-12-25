@@ -12,9 +12,9 @@ html{
   --Nadpis: rgb(214, 92, 51);
   --Pozadi2: rgb(3, 2, 34);
   --Pozadi3: rgb(130, 19, 235);
+  --Pozadi4: rgb(11, 16, 92);
   --Contrast: rgb(223, 176, 250);
-  --Contrast2: rgb(241, 207, 10);
-
+  --Contrast2: rgb(255, 255, 255);
 }
 
 body {
@@ -23,11 +23,12 @@ body {
     width: 100%;
     height: 100%;
     overflow: hidden;
-    background-image: linear-gradient(var(--Pozadi), var(--Pozadi3) );
-    background-attachment: fixed;
+    background-color: var(--Pozadi);
 }
 
 main {
+    background-image: linear-gradient(var(--Pozadi), var(--Pozadi4), var(--Pozadi3));
+    background-attachment: local;
     width: 100%;
     height: 100vh;
     height: 100dvh;
@@ -52,10 +53,12 @@ main::-webkit-scrollbar {
     align-items: center; 
     text-align: center;
     width: 95vw;
+    max-width: 650px;
     min-height: 95vh;
     box-sizing: border-box;
     background-image: linear-gradient(var(--Pozadi), var(--Pozadi2) );
     border: 4px solid var(--Contrast);
+    outline: 2px solid var(--Contrast2);
     border-radius: 33px;
     margin: 2.5vh auto;
     margin-block: 2.5dvh;
@@ -84,6 +87,5 @@ input,button,select,input[type="number"]{
     outline: none;
     margin: 2px;
     padding: 11px;
-    
-
 }
+
