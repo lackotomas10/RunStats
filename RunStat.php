@@ -953,13 +953,14 @@ if ($indexRelativnihoUsili !== false && $indexData !== false) {
         <!-- ===== Wrapped ===== -->
         <div class="VelkyDiv">
             <section id="WrappedPreviewSection">
-                <h2>Runstats wrapped </h2>
-                <p class="Podnadpis">Váš rok sportu zabalený - statistiky grafy a více</p>
+                <h2>RunStats Wrapped</h2>
+                <p class="Podnadpis">Váš sportovní rok přehledně na jednom místě.</p>
                 <div id="Preview">
-                    <!-- dodělat náhled po zamlžení wrapped.html -->
-
+                    <a id="WrappedPreviewLink" href="Wrapped.php">
+                        <h3>Tvůj sportovní rok v kostce</h3>
+                        <p>Klikni a objev své statistiky, úspěchy a zajímavosti z tvých aktivit.</p>
+                    </a>
                 </div>
-
             </section>
         </div>
     </main>

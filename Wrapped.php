@@ -97,13 +97,8 @@ if ($chybaNacteni === null) {
 $roky = array_keys($souhrnyPodleRoku);
 rsort($roky, SORT_NUMERIC);
 $rok = $roky[0] ?? null;
-$chybaRoku = null;
-
-
 $souhrn = $rok !== null ? $souhrnyPodleRoku[$rok] : null;
 $celkemMinut = $souhrn !== null ? (int)floor($souhrn["cas"] / 60) : 0;
-$celkemHodin = intdiv($celkemMinut, 60);
-$zbyvajiciMinuty = $celkemMinut % 60;
 $celkemDni = intdiv($celkemMinut, 60 * 24);
 $zbyvajiciHodiny = intdiv($celkemMinut % (60 * 24), 60);
 
@@ -176,20 +171,12 @@ if ($rok !== null && $chybaNacteni === null) {
                     "aktivity" => 0,
                     "cas" => 0,
                     "vzdalenost" => 0,
-                    "mesice" => [],
-                    "casMesice" => [],
-                    "poctyMesice" => [],
                     "seznamAktivit" => []
                 ];
             }
             $typyAktivit[$typ]["aktivity"]++;
             $typyAktivit[$typ]["cas"] += $cas;
             $typyAktivit[$typ]["vzdalenost"] += $vzdalenost;
-            $typyAktivit[$typ]["mesice"][$mesic] = ($typyAktivit[$typ]["mesice"][$mesic] ?? 0) + $vzdalenost;
-            $typyAktivit[$typ]["casMesice"][$mesic] =
-                ($typyAktivit[$typ]["casMesice"][$mesic] ?? 0) + $cas;
-            $typyAktivit[$typ]["poctyMesice"][$mesic] =
-                ($typyAktivit[$typ]["poctyMesice"][$mesic] ?? 0) + 1;
         }
 
         if ($typ === "Běh") {
@@ -365,6 +352,7 @@ $prvniAktivitaText = static function ($aktivita) use ($escape): string {
         <?php if ($chybaNacteni !== null): ?>
             <section class="WrappedSlideDiv" id="WSDChyba">
                 <h1>Wrapped se nepodařilo načíst</h1>
+                <a href="RunStat.php">Zpět do runstats</a>
                 <p role="alert"><?= $escape($chybaNacteni) ?></p>
             </section>
         <?php elseif ($rok === null || $souhrn === null): ?>
@@ -450,10 +438,6 @@ $prvniAktivitaText = static function ($aktivita) use ($escape): string {
 
             <section class="WrappedSlideDiv" id="WSDUspechy">
                 <h2>Vaše největší úspěchy</h2>
-                <label for="TipRada">Tipněte si nejdelší řadu aktivních týdnů:</label>
-                <input id="TipRada" type="number" min="0" step="1" inputmode="numeric">
-                <button type="button" data-check-streak="<?= $nejdelsiRadaTydnu ?>">Zkontrolovat tip</button>
-                <p id="VysledekTipu" role="status" hidden></p>
                 <?php if ($uspechy["nejdelsiBeh"] !== null): ?>
                     <p>Nejdelší běh: <strong><?= $escape($uspechy["nejdelsiBeh"]["nazev"] !== "" ? $uspechy["nejdelsiBeh"]["nazev"] : "Běh bez názvu") ?></strong>,
                         <?= number_format($uspechy["nejdelsiBeh"]["vzdalenost"], 1, ",", " ") ?> km
@@ -533,6 +517,7 @@ $prvniAktivitaText = static function ($aktivita) use ($escape): string {
                 <?php if ($pocetNeplatnychDat > 0): ?>
                     <p><?= $pocetNeplatnychDat ?> řádků mělo neplatné datum a nebylo zahrnuto.</p>
                 <?php endif; ?>
+                <a href="RunStat.php">Zpět do runstats</a>
             </section>
 
             <script>

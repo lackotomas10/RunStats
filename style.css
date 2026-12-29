@@ -244,3 +244,42 @@ fieldset{
     padding-left: 32px;
     margin-left: -15px;
 }
+
+#Preview {
+    width: min(95vw, 650px);
+}
+
+#WrappedPreviewLink {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    box-sizing: border-box;
+    width: 90%;
+    min-height: 320px;
+    padding: 28px;
+    border: 4px solid rgb(223 176 250);
+    outline: 2px solid #ffffff;
+    border-radius: 33px;
+    background-image: linear-gradient(rgb(1 0 8), rgb(3 2 34));
+    color: rgb(243 242 241);
+    text-align: center;
+    text-decoration: none;
+    transition: 180ms ease;
+}
+
+#WrappedPreviewLink:hover,
+#WrappedPreviewLink:focus-visible {
+    color: rgb(243 242 241);
+    transform: translateY(-3px);
+    box-shadow: 0 8px 24px rgb(1 0 8 / 45%);
+}
+
+#WrappedPreviewLink h3 {
+    margin: 14px 0 8px;
+    color: rgb(252 82 0);
+}
+
+#WrappedPreviewLink p {
+    color: rgb(243 242 241);
+}
