@@ -178,7 +178,8 @@ if ($rok !== null && $chybaNacteni === null) {
                     "vzdalenost" => 0,
                     "mesice" => [],
                     "casMesice" => [],
-                    "poctyMesice" => []
+                    "poctyMesice" => [],
+                    "seznamAktivit" => []
                 ];
             }
             $typyAktivit[$typ]["aktivity"]++;
@@ -218,6 +219,14 @@ if ($rok !== null && $chybaNacteni === null) {
             "cas" => $cas,
             "vzdalenost" => $vzdalenost
         ];
+        if ($typ !== "") {
+            $typyAktivit[$typ]["seznamAktivit"][] = [
+                "nazev" => $aktivita["nazev"],
+                "datum" => $datum->format("j. n. Y"),
+                "cas" => $cas,
+                "vzdalenost" => $vzdalenost
+            ];
+        }
         if ($prvniAktivita === null || $datum < $prvniAktivita["datum"]) {
             $prvniAktivita = $aktivita;
         }
@@ -278,23 +287,17 @@ $grafTypu = [];
 foreach ($typyAktivit as $typ => $udaje) {
     $grafTypu[] = [
         "nazev" => $typ,
-        "vzdalenost" => array_map(
-            static function ($mesic) use ($udaje) {
-                return $udaje["mesice"][$mesic] ?? 0;
-            },
-            range(1, 12)
-        ),
-        "cas" => array_map(
-            static function ($mesic) use ($udaje) {
-                return round(($udaje["casMesice"][$mesic] ?? 0) / 3600, 2);
-            },
-            range(1, 12)
-        ),
+        "pocet" => $udaje["aktivity"],
         "aktivity" => array_map(
-            static function ($mesic) use ($udaje) {
-                return $udaje["poctyMesice"][$mesic] ?? 0;
+            static function ($aktivita) {
+                return [
+                    "nazev" => $aktivita["nazev"],
+                    "datum" => $aktivita["datum"],
+                    "cas" => round($aktivita["cas"]),
+                    "vzdalenost" => round($aktivita["vzdalenost"], 2)
+                ];
             },
-            range(1, 12)
+            $udaje["seznamAktivit"]
         )
     ];
 }
@@ -319,6 +322,26 @@ $formatCas = static function ($sekundy): string {
     return number_format(intdiv($minuty, 60), 0, ",", " ")
         . " h " . $zbyvajiciMinuty . " min";
 };
+$formatPocetAktivit = static function ($pocet): string {
+    $posledniDveCislice = $pocet % 100;
+    $posledniCislice = $pocet % 10;
+    $jednotka = $posledniDveCislice >= 12 && $posledniDveCislice <= 14
+        ? "aktivit"
+        : ($posledniCislice === 1
+            ? "aktivita"
+            : ($posledniCislice >= 2 && $posledniCislice <= 4 ? "aktivity" : "aktivit"));
+    return number_format($pocet, 0, ",", " ") . " " . $jednotka;
+};
+$formatPocetTypuAktivit = static function ($pocet): string {
+    $posledniDveCislice = $pocet % 100;
+    $posledniCislice = $pocet % 10;
+    $jednotka = $posledniDveCislice >= 12 && $posledniDveCislice <= 14
+        ? "typů aktivit"
+        : ($posledniCislice === 1
+            ? "typ aktivity"
+            : ($posledniCislice >= 2 && $posledniCislice <= 4 ? "typy aktivit" : "typů aktivit"));
+    return number_format($pocet, 0, ",", " ") . " " . $jednotka;
+};
 $prvniAktivitaText = static function ($aktivita) use ($escape): string {
     if ($aktivita === null) {
         return "Žádná aktivita nebyla nalezena.";
@@ -335,7 +358,7 @@ $prvniAktivitaText = static function ($aktivita) use ($escape): string {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>RunStats Wrapped <?= $rok !== null ? $escape($rok) : "" ?></title>
-    <link rel="stylesheet" href="wrapped.css">
+    <link rel="stylesheet" href="wrapped.css?v=<?= filemtime(__DIR__ . DIRECTORY_SEPARATOR . "wrapped.css") ?>">
 </head>
 <body>
     <main>
@@ -397,15 +420,17 @@ $prvniAktivitaText = static function ($aktivita) use ($escape): string {
 
             <?php if (count($typyAktivit) > 0): ?>
                 <section class="WrappedSlideDiv" id="WSDTypy">
-                    <h2>Vyzkoušeli jste <?= count($typyAktivit) ?> <?= count($typyAktivit) === 1 ? "typ aktivity" : "typy aktivit" ?></h2>
-                    <p><?= $escape(implode(", ", array_keys($typyAktivit))) ?></p>
-                    <label for="MetrikaTypu">Zobrazit v grafu:</label>
+                    <h2>Vyzkoušeli jste <?= $formatPocetTypuAktivit(count($typyAktivit)) ?></h2>
+                    <p>Najeďte na typ nebo jej vyberte. Jeho aktivity se rozbalí přímo v grafu.</p>
+                    <label for="MetrikaTypu">Velikost ploch podle:</label>
                     <select id="MetrikaTypu">
-                        <option value="vzdalenost">Vzdálenost (km)</option>
-                        <option value="aktivity">Počet aktivit</option>
-                        <option value="cas">Aktivní čas (h)</option>
+                        <option value="aktivity">Počtu aktivit</option>
+                        <option value="vzdalenost">Vzdálenosti</option>
+                        <option value="cas">Aktivního času</option>
                     </select>
-                    <canvas id="GrafTypu" role="img" aria-label="Měsíční statistiky podle typu aktivity"></canvas>
+                    <div id="GrafyTypy">
+                        <div id="GrafTypu" role="group" aria-label="Aktivity podle zvolené metriky"></div>
+                    </div>
                     <button type="button" data-toggle-target="VysledkyTypy" aria-controls="VysledkyTypy" aria-expanded="false">
                         Zobrazit souhrn podle typu
                     </button>
@@ -413,7 +438,7 @@ $prvniAktivitaText = static function ($aktivita) use ($escape): string {
                         <ul>
                             <?php foreach ($typyAktivit as $typ => $udaje): ?>
                                 <li><?= $escape($typ) ?>:
-                                    <?= $udaje["aktivity"] ?> aktivit,
+                                    <?= $formatPocetAktivit($udaje["aktivity"]) ?>,
                                     <?= number_format($udaje["vzdalenost"], 1, ",", " ") ?> km,
                                     <?= $formatCas($udaje["cas"]) ?>
                                 </li>

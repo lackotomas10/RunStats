@@ -66,6 +66,25 @@ main::-webkit-scrollbar {
     scroll-snap-stop: always;
 }
 
+#GrafyTypy,
+#GrafTypu {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+}
+
+#GrafyTypy {
+    align-self: stretch;
+}
+
+#GrafTypu svg {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    height: auto;
+}
+
 * {
     font-family: "Boathouse", sans-serif;
     color: var(--NormalText);
