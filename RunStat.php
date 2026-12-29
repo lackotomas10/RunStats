@@ -539,17 +539,45 @@ foreach ($denniHodnotyKumulativnihoGrafu as $den => $denniHodnota) {
     ];
 }
 
+$tydenniMetriky = [
+    "relativniUsili" => "Vnímané relativní úsilí",
+    "vzdalenost" => "Vzdálenost",
+    "rychlost" => "Průměrná rychlost",
+    "prumernyTep" => "Průměrná tepová frekvence",
+    "aktivniCas" => "Aktivní čas",
+    "prevyseni" => "Nastoupaná výška",
+    "aktivity" => "Počet aktivit"
+];
+$tydenniMetrika = $_GET["tydenni_metrika"] ?? "relativniUsili";
+if (!is_string($tydenniMetrika) || !array_key_exists($tydenniMetrika, $tydenniMetriky)) {
+    $tydenniMetrika = "relativniUsili";
+}
+
 $indexRelativnihoUsili = array_search("Vnímané relativní úsilí", $hlavicka, true);
+$indexPrumernehoTepu = array_search("Průměrná tepová frekvence", $hlavicka, true);
+$indexPrevyseni = array_search("Nastoupaná výška", $hlavicka, true);
 $posledniDenRoku = new DateTime($aktualniRok . "-12-28", new DateTimeZone("UTC"));
 $pocetTydnu = (int)$posledniDenRoku->format("W");
-$relativniUsiliPoTydnech = array_fill(1, $pocetTydnu, 0);
+$tydenniHodnoty = [
+    "relativniUsili" => array_fill(1, $pocetTydnu, 0),
+    "vzdalenost" => array_fill(1, $pocetTydnu, 0),
+    "rychlost" => array_fill(1, $pocetTydnu, null),
+    "prumernyTep" => array_fill(1, $pocetTydnu, null),
+    "aktivniCas" => array_fill(1, $pocetTydnu, 0),
+    "prevyseni" => array_fill(1, $pocetTydnu, 0),
+    "aktivity" => array_fill(1, $pocetTydnu, 0)
+];
+$tepPoTydnech = array_fill(1, $pocetTydnu, 0);
+$pocetTepuPoTydnech = array_fill(1, $pocetTydnu, 0);
+$rychlostPoTydnech = array_fill(1, $pocetTydnu, 0);
+$pocetRychlostiPoTydnech = array_fill(1, $pocetTydnu, 0);
 $popiskyTydnu = [];
 
 for ($tyden = 1; $tyden <= $pocetTydnu; $tyden++) {
     $popiskyTydnu[] = "Týden " . $tyden;
 }
 
-if ($indexRelativnihoUsili !== false && $indexData !== false) {
+if ($indexData !== false) {
     foreach ($filtrovaneAktivity as $aktivita) {
         $datum = DateTime::createFromFormat(
             "j. n. Y H:i:s",
@@ -561,13 +589,64 @@ if ($indexRelativnihoUsili !== false && $indexData !== false) {
             continue;
         }
 
-        $suroveUsili = str_replace(",", ".", trim($aktivita[$indexRelativnihoUsili] ?? ""));
-        if (!is_numeric($suroveUsili) || (float)$suroveUsili < 0) {
-            continue;
+        $cisloTydne = (int)$datum->format("W");
+        $tydenniHodnoty["aktivity"][$cisloTydne]++;
+
+        if ($indexVzdalenosti !== false) {
+            $vzdalenost = str_replace(",", ".", trim($aktivita[$indexVzdalenosti] ?? ""));
+            if (is_numeric($vzdalenost) && (float)$vzdalenost >= 0) {
+                $vzdalenost = (float)$vzdalenost;
+                if (trim($aktivita[$indexTypu] ?? "") === "Plavání") {
+                    $vzdalenost /= 1000;
+                }
+                $tydenniHodnoty["vzdalenost"][$cisloTydne] += $vzdalenost;
+            }
         }
 
-        $cisloTydne = (int)$datum->format("W");
-        $relativniUsiliPoTydnech[$cisloTydne] += (float)$suroveUsili;
+        if ($indexRychlosti !== false) {
+            $rychlost = str_replace(",", ".", trim($aktivita[$indexRychlosti] ?? ""));
+            if (is_numeric($rychlost) && (float)$rychlost > 0) {
+                $rychlostPoTydnech[$cisloTydne] += (float)$rychlost * 3.6;
+                $pocetRychlostiPoTydnech[$cisloTydne]++;
+            }
+        }
+
+        $aktivniCas = str_replace(",", ".", trim($aktivita[$indexAktivnihoCasu] ?? ""));
+        if (is_numeric($aktivniCas) && (float)$aktivniCas >= 0) {
+            $tydenniHodnoty["aktivniCas"][$cisloTydne] += (float)$aktivniCas / 3600;
+        }
+
+        if ($indexPrevyseni !== false) {
+            $prevyseni = str_replace(",", ".", trim($aktivita[$indexPrevyseni] ?? ""));
+            if (is_numeric($prevyseni) && (float)$prevyseni >= 0) {
+                $tydenniHodnoty["prevyseni"][$cisloTydne] += (float)$prevyseni;
+            }
+        }
+
+        if ($indexPrumernehoTepu !== false) {
+            $tep = str_replace(",", ".", trim($aktivita[$indexPrumernehoTepu] ?? ""));
+            if (is_numeric($tep) && (float)$tep > 0) {
+                $tepPoTydnech[$cisloTydne] += (float)$tep;
+                $pocetTepuPoTydnech[$cisloTydne]++;
+            }
+        }
+
+        if ($indexRelativnihoUsili !== false) {
+            $usili = str_replace(",", ".", trim($aktivita[$indexRelativnihoUsili] ?? ""));
+            if (is_numeric($usili) && (float)$usili >= 0) {
+                $tydenniHodnoty["relativniUsili"][$cisloTydne] += (float)$usili;
+            }
+        }
+    }
+}
+foreach ($pocetTepuPoTydnech as $tyden => $pocetTepu) {
+    if ($pocetTepu > 0) {
+        $tydenniHodnoty["prumernyTep"][$tyden] = $tepPoTydnech[$tyden] / $pocetTepu;
+    }
+}
+foreach ($pocetRychlostiPoTydnech as $tyden => $pocetRychlosti) {
+    if ($pocetRychlosti > 0) {
+        $tydenniHodnoty["rychlost"][$tyden] = $rychlostPoTydnech[$tyden] / $pocetRychlosti;
     }
 }
 ?>
@@ -912,12 +991,24 @@ if ($indexRelativnihoUsili !== false && $indexData !== false) {
                 </section>
 
                 <section id="TydnovyGrafSection">
-                    <h2>Relativní úsilí po týdnech</h2>
+                    <h2>Týdenní statistiky</h2>
+                    <label for="tydenni_metrika">Metrika:</label>
+                    <select id="tydenni_metrika" name="tydenni_metrika" form="filtryForm">
+                        <?php foreach ($tydenniMetriky as $klicMetriky => $popisekMetriky): ?>
+                            <option
+                                value="<?= htmlspecialchars($klicMetriky, ENT_QUOTES, "UTF-8") ?>"
+                                <?= $tydenniMetrika === $klicMetriky ? "selected" : "" ?>
+                            >
+                                <?= htmlspecialchars($popisekMetriky, ENT_QUOTES, "UTF-8") ?>
+                            </option>
+                        <?php endforeach; ?>
+                    </select>
                     <button type="submit" form="filtryForm" formaction="#TydnovyGrafSection">Zobrazit týdenní graf</button>
                     <script>
                         window.popiskyTydnu = <?= json_encode($popiskyTydnu) ?>;
-                        window.relativniUsiliPoTydnech = <?= json_encode(array_values($relativniUsiliPoTydnech)) ?>;
-                        window.rokRelativnihoUsili = <?= json_encode($aktualniRok) ?>;
+                        window.tydenniHodnoty = <?= json_encode(array_map("array_values", $tydenniHodnoty)) ?>;
+                        window.tydenniMetrika = <?= json_encode($tydenniMetrika) ?>;
+                        window.rokTydennihoGrafu = <?= json_encode($aktualniRok) ?>;
                     </script>
                     <div id="TydnovyGrafDiv">
                         <canvas id="TydnovyGraf"></canvas>

@@ -120,13 +120,23 @@ new Chart(document.getElementById("BodovyGraf"), {
     }
 });
 
-new Chart(document.getElementById("TydnovyGraf"), {
+const weeklyMetricLabels = {
+    relativniUsili: { label: "Vnímané relativní úsilí", unit: "úsilí" },
+    vzdalenost: { label: "Vzdálenost", unit: "km" },
+    rychlost: { label: "Průměrná rychlost", unit: "km/h" },
+    prumernyTep: { label: "Průměrný tep", unit: "tepů/min" },
+    aktivniCas: { label: "Aktivní čas", unit: "h" },
+    prevyseni: { label: "Nastoupaná výška", unit: "m" },
+    aktivity: { label: "Počet aktivit", unit: "aktivit" }
+};
+const weeklyMetricSelect = document.getElementById("tydenni_metrika");
+const weeklyChart = new Chart(document.getElementById("TydnovyGraf"), {
     type: "line",
     data: {
         labels: window.popiskyTydnu,
         datasets: [{
-            label: "Vnímané relativní úsilí",
-            data: window.relativniUsiliPoTydnech,
+            label: weeklyMetricLabels[window.tydenniMetrika].label,
+            data: window.tydenniHodnoty[window.tydenniMetrika],
             borderColor: dulezitaBarva,
             backgroundColor: pruhlednaDulezitaBarva,
             pointRadius: 3,
@@ -139,18 +149,36 @@ new Chart(document.getElementById("TydnovyGraf"), {
         responsive: true,
         scales: {
             y: {
-                beginAtZero: true
+                beginAtZero: true,
+                title: {
+                    display: true,
+                    text: weeklyMetricLabels[window.tydenniMetrika].unit
+                }
             }
         },
         plugins: {
             legend: { display: false },
             title: {
                 display: true,
-                text: "Vnímané relativní úsilí po týdnech (" + window.rokRelativnihoUsili + ")"
+                text: weeklyMetricLabels[window.tydenniMetrika].label
+                    + " po týdnech (" + window.rokTydennihoGrafu + ")"
             }
         }
     }
 });
+
+function updateWeeklyChart() {
+    const metric = weeklyMetricSelect.value;
+    const configuration = weeklyMetricLabels[metric];
+    weeklyChart.data.datasets[0].label = configuration.label;
+    weeklyChart.data.datasets[0].data = window.tydenniHodnoty[metric];
+    weeklyChart.options.scales.y.title.text = configuration.unit;
+    weeklyChart.options.plugins.title.text =
+        configuration.label + " po týdnech (" + window.rokTydennihoGrafu + ")";
+    weeklyChart.update();
+}
+
+weeklyMetricSelect.addEventListener("change", updateWeeklyChart);
 
 new Chart(document.getElementById("KumulativniGraf"), {
     type: "line",
