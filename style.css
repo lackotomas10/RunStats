@@ -10,7 +10,7 @@ html{
   --Dulezite: rgb(252 82 0);
   --NormalText: rgb(47 45 27);
   --Nadpis: rgb(214, 92, 51);
-  --Pozadi2: rgb(232 229 219);
+  --Pozadi2: rgb(240, 240, 233);
   --Pozadi3: rgb(180, 173, 147);
   --Contrast: rgb(99 102 241);
   --DarkContrast: rgb(26, 26, 63);
@@ -77,8 +77,8 @@ header,footer{
     }
     img{
         justify-self: center;
-        width: 75px;
-        height: 75px;
+        width: 45px;
+        height: 45px;
         filter: invert(1);
         transition: 387ms ease;
         margin: 4px;
@@ -208,8 +208,10 @@ label{
     margin-left: 10px;
 }
 
-#Grafdiv,#BodovyGrafDiv,#TydnovyGrafDiv,#KumulativniGrafSection {
+#Grafdiv,#BodovyGrafDiv,#HistogramGrafDiv,#TydnovyGrafDiv,#KumulativniGrafSection {
     border-radius: 19px;
+    margin: 2px;
+    padding: 2px;
     border: 2px solid var(--NormalText);
     max-width: 800px;
     background-color: var(--Pozadi2);

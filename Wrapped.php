@@ -518,6 +518,8 @@ $prvniAktivitaText = static function ($aktivita) use ($escape): string {
                     <p><?= $pocetNeplatnychDat ?> řádků mělo neplatné datum a nebylo zahrnuto.</p>
                 <?php endif; ?>
                 <a href="RunStat.php">Zpět do runstats</a>
+                <br>
+                <a href="#WSDUvod">Spustit od začátku</a>
             </section>
 
             <script>

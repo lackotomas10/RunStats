@@ -400,6 +400,47 @@ $moznostiOs = [
     ]
 ];
 
+$moznostiHistogramu = [
+    "vzdalenost" => [
+        "konfigurace" => $moznostiOs["vzdalenost"],
+        "hranice" => [0, 1, 2, 4, 6, 8, 10,12,14,16,20,22,24,26,28,30],
+        "otevrenyKonec" => true,
+        "jednotka" => "km"
+    ],
+    "aktivni_cas" => [
+        "konfigurace" => $moznostiOs["aktivni_cas"],
+        "hranice" => [0, 0.5, 1, 1.5, 2, 3, 4, 6, 8, 12, 24],
+        "otevrenyKonec" => true,
+        "desetinnaMista" => 1,
+        "jednotka" => "h"
+    ],
+    "rychlost" => [
+        "konfigurace" => $moznostiOs["rychlost"],
+        "krok" => 1,
+        "jednotka" => "km/h"
+    ],
+    "tep" => [
+        "konfigurace" => $moznostiOs["tep"],
+        "krok" => 10,
+        "jednotka" => "tepů/min"
+    ],
+    "namaha" => [
+        "konfigurace" => $moznostiOs["namaha"],
+        "jednotliveHodnoty" => true,
+        "jednotka" => ""
+    ],
+    "prevyseni" => [
+        "konfigurace" => $moznostiOs["prevyseni"],
+        "krok" => 25,
+        "jednotka" => "m"
+    ]
+];
+$histogramHodnota = $_GET["histogram_hodnota"] ?? "vzdalenost";
+if (!is_string($histogramHodnota) || !isset($moznostiHistogramu[$histogramHodnota])) {
+    $histogramHodnota = "vzdalenost";
+}
+$konfiguraceHistogramu = $moznostiHistogramu[$histogramHodnota];
+
 $moznostiKumulativnihoGrafu = [
     "vzdalenost" => $moznostiOs["vzdalenost"],
     "aktivni_cas" => $moznostiOs["aktivni_cas"],
@@ -478,6 +519,106 @@ $ziskejHodnotuOsy = function ($aktivita, $index, $konfigurace) use ($indexTypu) 
 
     return $hodnota;
 };
+
+$indexHistogramu = array_search(
+    $konfiguraceHistogramu["konfigurace"]["sloupec"],
+    $hlavicka,
+    true
+);
+$hodnotyProHistogram = [];
+foreach ($filtrovaneAktivity as $aktivita) {
+    $hodnota = $ziskejHodnotuOsy(
+        $aktivita,
+        $indexHistogramu,
+        $konfiguraceHistogramu["konfigurace"]
+    );
+    if ($hodnota === null) {
+        continue;
+    }
+
+    $hodnotyProHistogram[] = $hodnota;
+}
+
+$popiskyHistogramu = [];
+$hodnotyHistogramu = [];
+$formatHistogramCisla = function ($cislo, $desetinnaMista = 0) {
+    $formatovano = number_format($cislo, $desetinnaMista, ",", "");
+    return $desetinnaMista > 0 ? rtrim(rtrim($formatovano, "0"), ",") : $formatovano;
+};
+$jednotkaHistogramu = $konfiguraceHistogramu["jednotka"];
+
+if ($konfiguraceHistogramu["jednotliveHodnoty"] ?? false) {
+    $poctyJednotlivychHodnot = [];
+    foreach ($hodnotyProHistogram as $hodnota) {
+        $klic = (string)$hodnota;
+        $poctyJednotlivychHodnot[$klic] = ($poctyJednotlivychHodnot[$klic] ?? 0) + 1;
+    }
+    uksort($poctyJednotlivychHodnot, function ($a, $b) {
+        return (float)$a <=> (float)$b;
+    });
+
+    foreach ($poctyJednotlivychHodnot as $hodnota => $pocet) {
+        $popisek = $formatHistogramCisla((float)$hodnota, 2);
+        if ($jednotkaHistogramu !== "") {
+            $popisek .= " " . $jednotkaHistogramu;
+        }
+        $popiskyHistogramu[] = $popisek;
+        $hodnotyHistogramu[] = $pocet;
+    }
+} elseif (isset($konfiguraceHistogramu["hranice"])) {
+    $hraniceHistogramu = $konfiguraceHistogramu["hranice"];
+    $poctyHistogramu = array_fill(0, count($hraniceHistogramu), 0);
+
+    foreach ($hodnotyProHistogram as $hodnota) {
+        $segment = count($hraniceHistogramu) - 1;
+        for ($indexHranice = 0; $indexHranice < count($hraniceHistogramu) - 1; $indexHranice++) {
+            if ($hodnota >= $hraniceHistogramu[$indexHranice]
+                && $hodnota < $hraniceHistogramu[$indexHranice + 1]) {
+                $segment = $indexHranice;
+                break;
+            }
+        }
+        $poctyHistogramu[$segment]++;
+    }
+
+    $desetinnaMistaHistogramu = $konfiguraceHistogramu["desetinnaMista"] ?? 0;
+    for ($segment = 0; $segment < count($hraniceHistogramu); $segment++) {
+        $dolniMez = $hraniceHistogramu[$segment];
+        $horniMez = $hraniceHistogramu[$segment + 1] ?? null;
+        $popisek = $formatHistogramCisla($dolniMez, $desetinnaMistaHistogramu)
+            . "–"
+            . ($horniMez === null ? "+" : $formatHistogramCisla($horniMez, $desetinnaMistaHistogramu));
+        if ($jednotkaHistogramu !== "") {
+            $popisek .= " " . $jednotkaHistogramu;
+        }
+        $popiskyHistogramu[] = $popisek;
+        $hodnotyHistogramu[] = $poctyHistogramu[$segment];
+    }
+} elseif ($hodnotyProHistogram) {
+    $krokHistogramu = $konfiguraceHistogramu["krok"];
+    $nejnizsiSegment = (int)floor(min($hodnotyProHistogram) / $krokHistogramu);
+    $nejvyssiSegment = (int)floor(max($hodnotyProHistogram) / $krokHistogramu);
+    $poctyHistogramu = [];
+
+    foreach ($hodnotyProHistogram as $hodnota) {
+        $segment = (int)floor($hodnota / $krokHistogramu);
+        $poctyHistogramu[$segment] = ($poctyHistogramu[$segment] ?? 0) + 1;
+    }
+
+    $desetinnaMistaHistogramu = fmod($krokHistogramu, 1) === 0.0 ? 0 : 1;
+    for ($segment = $nejnizsiSegment; $segment <= $nejvyssiSegment; $segment++) {
+        $dolniMez = $segment * $krokHistogramu;
+        $horniMez = ($segment + 1) * $krokHistogramu;
+        $popisek = $formatHistogramCisla($dolniMez, $desetinnaMistaHistogramu)
+            . "–"
+            . $formatHistogramCisla($horniMez, $desetinnaMistaHistogramu);
+        if ($jednotkaHistogramu !== "") {
+            $popisek .= " " . $jednotkaHistogramu;
+        }
+        $popiskyHistogramu[] = $popisek;
+        $hodnotyHistogramu[] = $poctyHistogramu[$segment] ?? 0;
+    }
+}
 
 foreach ($filtrovaneAktivity as $aktivita) {
     $x = $ziskejHodnotuOsy($aktivita, $indexOsyX, $konfiguraceOsyX);
@@ -667,7 +808,7 @@ foreach ($pocetRychlostiPoTydnech as $tyden => $pocetRychlosti) {
     
     <h1 id="HlavniNadpis">RunStats</h1>
         <nav>
-            <a href="#PocetAktivit">Graf</a><a href="#vzdalenost_do">Aktivity</a><a href="Wrapped.php">Wrapped</a> <!-- Přidat část s wrapped /vlastní soubor v html -->
+            <a href="#PocetAktivit">Grafy</a><a href="#vzdalenost_do">Aktivity</a><a href="Wrapped.php">Wrapped</a> <!-- Přidat část s wrapped /vlastní soubor v html -->
         </nav>
     </header>
        <main>
@@ -1040,6 +1181,29 @@ foreach ($pocetRychlostiPoTydnech as $tyden => $pocetRychlosti) {
                     </script>
                     <div id="KumulativniGrafDiv">
                         <canvas id="KumulativniGraf"></canvas>
+                    </div>
+                </section>
+                <section id="HistogramSection">
+                    <h2>Histogram aktivit</h2>
+                    <label for="histogram_hodnota">Hodnota:</label>
+                    <select id="histogram_hodnota" name="histogram_hodnota" form="filtryForm">
+                        <?php foreach ($moznostiHistogramu as $klicHodnoty => $moznostHistogramu): ?>
+                            <option
+                                value="<?= htmlspecialchars($klicHodnoty, ENT_QUOTES, "UTF-8") ?>"
+                                <?= $histogramHodnota === $klicHodnoty ? "selected" : "" ?>
+                            >
+                                <?= htmlspecialchars($moznostHistogramu["konfigurace"]["popisek"], ENT_QUOTES, "UTF-8") ?>
+                            </option>
+                        <?php endforeach; ?>
+                    </select>
+                    <button type="submit" form="filtryForm" formaction="#HistogramSection">Zobrazit histogram</button>
+                    <script>
+                        window.popiskyHistogramu = <?= json_encode($popiskyHistogramu, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
+                        window.hodnotyHistogramu = <?= json_encode($hodnotyHistogramu) ?>;
+                        window.popisekHistogramu = <?= json_encode($konfiguraceHistogramu["konfigurace"]["popisek"], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
+                    </script>
+                    <div id="HistogramGrafDiv">
+                        <canvas id="HistogramGraf"></canvas>
                     </div>
                 </section>
         </div>

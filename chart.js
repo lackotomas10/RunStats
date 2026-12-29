@@ -120,6 +120,56 @@ new Chart(document.getElementById("BodovyGraf"), {
     }
 });
 
+new Chart(document.getElementById("HistogramGraf"), {
+    type: "line",
+    data: {
+        labels: window.popiskyHistogramu,
+        datasets: [{
+            label: "Počet aktivit",
+            data: window.hodnotyHistogramu,
+            backgroundColor: menepruhlednaDulezitaBarva,
+            borderColor: dulezitaBarva,
+            borderWidth: 3,
+            tension: 0.4
+        }]
+    },
+    options: {
+        aspectRatio: 16 / 9,
+        responsive: true,
+        scales: {
+            x: {
+                title: {
+                    display: true,
+                    text: window.popisekHistogramu
+                }
+            },
+            y: {
+                beginAtZero: true,
+                ticks: {
+                    precision: 0
+                },
+                title: {
+                    display: true,
+                    text: "Počet aktivit"
+                }
+            }
+        },
+        plugins: {
+            legend: { display: false },
+            tooltip: {
+                callbacks: {
+                    title: function (items) {
+                        return items[0].label;
+                    },
+                    label: function (context) {
+                        return "Počet aktivit: " + context.parsed.y;
+                    }
+                }
+            }
+        }
+    }
+});
+
 const weeklyMetricLabels = {
     relativniUsili: { label: "Vnímané relativní úsilí", unit: "úsilí" },
     vzdalenost: { label: "Vzdálenost", unit: "km" },
