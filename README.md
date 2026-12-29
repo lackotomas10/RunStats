@@ -1,6 +1,7 @@
-# 🏃‍♂️ RunStats
+# RunStats <img src="img/RunstatsLogo.svg" width="50" alt="Logo">
 
 Lokálně orientovaný projekt pro sledování sportovních statistik z archivů z stránek [stravy](https://www.strava.com/account).
+
 
 ## Pro co se dá využít?
 ### Runstat.php
