@@ -85,6 +85,10 @@ main::-webkit-scrollbar {
     height: auto;
 }
 
+#Logo{
+    width: 170px;
+}
+
 * {
     font-family: "Boathouse", sans-serif;
     color: var(--NormalText);

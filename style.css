@@ -19,7 +19,6 @@ html{
 
 #HlavniNadpis{
     text-align: center;
-    background-color: var(--Dulezite);
     color: var(--Pozadi);
     text-shadow: 3px 3px 0 var(--DarkContrast);
     font-size: 100px;
@@ -79,7 +78,6 @@ header,footer{
         justify-self: center;
         width: 45px;
         height: 45px;
-        filter: invert(1);
         transition: 387ms ease;
         margin: 4px;
     }
@@ -87,7 +85,7 @@ header,footer{
         width: 105px;
         height: 100px;
         margin-top: 9px;
-        margin-bottom: -50px;
+        margin-bottom: -53px;
     }
 }
 

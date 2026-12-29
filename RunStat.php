@@ -799,6 +799,7 @@ foreach ($pocetRychlostiPoTydnech as $tyden => $pocetRychlosti) {
     <title>Document</title>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <link rel="stylesheet" href="style.css">
+    <link rel="shortcut icon" href="img/RunstatsLogo.svg" type="image/x-icon">
 </head>
 <body>
     <header>

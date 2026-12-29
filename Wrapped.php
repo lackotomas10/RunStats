@@ -346,6 +346,7 @@ $prvniAktivitaText = static function ($aktivita) use ($escape): string {
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>RunStats Wrapped <?= $rok !== null ? $escape($rok) : "" ?></title>
     <link rel="stylesheet" href="wrapped.css?v=<?= filemtime(__DIR__ . DIRECTORY_SEPARATOR . "wrapped.css") ?>">
+    <link rel="shortcut icon" href="img/RunstatsLogo.svg" type="image/x-icon">
 </head>
 <body>
     <main>
@@ -362,6 +363,7 @@ $prvniAktivitaText = static function ($aktivita) use ($escape): string {
             </section>
         <?php else: ?>
             <section class="WrappedSlideDiv" id="WSDUvod">
+                <img src="img/RunstatsLogo.svg" id="Logo" alt="Runstats logo">
                 <h1>Váš rok <?= $escape($rok) ?> ve sportu</h1>
                 <p>Bylo toho hodně. Pojďme si to celé zopakovat.</p>
                 <p>Celkem <?= number_format($souhrn["aktivity"], 0, ",", " ") ?> aktivit</p>
