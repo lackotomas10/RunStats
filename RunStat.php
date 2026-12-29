@@ -660,9 +660,12 @@ foreach ($pocetRychlostiPoTydnech as $tyden => $pocetRychlosti) {
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
-    <h1 id="HlavniNadpis">RunStats</h1>
-
     <header>
+        <div id="LogoDiv">
+            <img src="img/RunstatsLogo.svg" id="Logo" alt="Runstats logo">
+        </div>
+    
+    <h1 id="HlavniNadpis">RunStats</h1>
         <nav>
             <a href="#PocetAktivit">Graf</a><a href="#vzdalenost_do">Aktivity</a><a href="Wrapped.php">Wrapped</a> <!-- Přidat část s wrapped /vlastní soubor v html -->
         </nav>
@@ -1056,7 +1059,8 @@ foreach ($pocetRychlostiPoTydnech as $tyden => $pocetRychlosti) {
         </div>
     </main>
     <footer>
-
+        <h2>Tomáš Lacko 2026</h2>
+        <div id="Kontakt"><a href="https://github.com/lackotomas10"><img src="img/GithubLogo.svg" alt="můj github"></a></div>
     </footer>
     <script src="chart.js"></script>
 

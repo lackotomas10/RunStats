@@ -29,13 +29,15 @@ html{
 }
 
 
-nav{
+nav,footer{
     display: flex;
     justify-content: space-around;
     margin-top: 0;
     text-align: center;
     background-color: var(--Dulezite);
     height: 44px;
+    border-bottom: 2px solid var(--Pozadi2);
+
     a{
         transition: 0.5s;
         font-size: 22px;
@@ -43,13 +45,64 @@ nav{
         text-decoration: none;
         text-shadow: 1px 1px 0 var(--DarkContrast);
     }
+
     a:hover{
         margin-top: -3px;
         transition: 0.5s;
         font-size: 34px;
         text-shadow: 2px 2px 0 var(--DarkContrast);
     }
-    border-bottom: 2px solid var(--Pozadi2);
+ 
+    h2{
+        text-align: center;
+        background-color: var(--Dulezite);
+        color: var(--Pozadi);
+        font-size: 40px;
+        margin-top: 0;
+        margin-bottom: 0;
+        padding-top: 13px;
+    }
+
+
+}
+
+header,footer{
+    display: flex;
+    flex-direction: column;
+    background-color: var(--Dulezite);
+    #LogoDiv{
+        display: flex;
+        justify-content: center;
+
+    }
+    img{
+        justify-self: center;
+        width: 75px;
+        height: 75px;
+        filter: invert(1);
+        transition: 387ms ease;
+        margin: 4px;
+    }
+    #Logo{
+        width: 105px;
+        height: 100px;
+        margin-top: 9px;
+        margin-bottom: -50px;
+    }
+}
+
+footer{
+    height: 100%;
+    flex-direction: column;
+    padding: 11px;
+    border-top: 2px solid var(--Pozadi2);
+    border-bottom: none;
+    
+
+    img:hover{
+        transform: rotate(360deg);
+        scale: 1.07;
+    }
 }
 
 
